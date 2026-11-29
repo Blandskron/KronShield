@@ -1,0 +1,44 @@
+# Production HTTPS / TLS 1.3 Gateway Template for KronShield (PRIV-008)
+# Mount valid TLS certificates and adjust server_name to match PENTEST_AGENT_WEB_ORIGIN.
+
+limit_req_zone $binary_remote_addr zone=auth_limit:10m rate=5r/s;
+log_format kronshield_redacted '{"timestamp":"$time_iso8601","method":"$request_method","path":"$uri","status":$status,"request_time":$request_time}';
+
+server {
+    listen 443 ssl http2;
+    server_name app.example.com;
+    access_log /dev/stdout kronshield_redacted;
+    client_max_body_size 16m;
+    root /usr/share/nginx/html;
+
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_tickets off;
+
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header X-Frame-Options DENY always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
+
+    location /api/ {
+        proxy_pass http://api:8000;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+    location ~ ^/api/v1/auth/ {
+        limit_req zone=auth_limit burst=12 nodelay;
+        limit_req_status 429;
+        proxy_pass http://api:8000;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+    location / {
+        gzip on;
+        gzip_types text/css text/javascript application/javascript image/svg+xml;
+        try_files $uri $uri/ /index.html;
+    }
+}

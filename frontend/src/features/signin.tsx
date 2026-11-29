@@ -4,10 +4,12 @@ import { FileCheck2, Layers3, ShieldCheck } from "lucide-react";
 import { api, ApiError, type Models } from "../api";
 import { Button } from "../ui";
 import { Brand, ThemeControl } from "../brand";
+import { PrivacyNoticePanel } from "./privacy";
 import shieldField from "../assets/kronshield-field.svg";
 export function SignIn({ checkingSession }: { checkingSession: boolean }) {
   const cache = useQueryClient();
   const [bootstrap, setBootstrap] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState("");
   const mode = useQuery({ queryKey: ["auth-mode"], queryFn: ({ signal }) => api<Models["AuthMode"]>("/auth/mode", { signal }) });
@@ -85,7 +87,13 @@ export function SignIn({ checkingSession }: { checkingSession: boolean }) {
         <Button asChild variant="primary"><a href="/api/v1/auth/login">Iniciar sesión</a></Button></>}
       </section>
     </main>
+    {showPrivacy && <section aria-label="Aviso de privacidad" style={{ maxWidth: 820, margin: "0 auto 2rem" }}>
+      <PrivacyNoticePanel onClose={() => setShowPrivacy(false)} />
+    </section>}
     <footer className="landing-footer"><span>Open Source · By BLANDSKRON</span>
+      <button type="button" className="card-link" onClick={() => setShowPrivacy((prev) => !prev)}>
+        {showPrivacy ? "Ocultar privacidad" : "Aviso de privacidad"}
+      </button>
       <a href="https://github.com/Blandskron/KronShield">Repositorio</a></footer>
   </div>;
 }

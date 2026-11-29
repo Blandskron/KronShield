@@ -1,0 +1,581 @@
+# Catálogo verificable de clasificación PII para KronShield (PRIV-001)
+# Validado por: tests/test_pii_catalog.py y integration/test_pii_catalog.py
+# Clases permitidas (pii_class): none | indirect | direct | credential | special_risk
+# Acciones DSAR permitidas (dsar_action): none | export | rectify | delete | pseudonymize | preserve_audit
+
+schema_revision: "0023_security_audit_log"
+catalog_version: "1.4.0"
+
+postgres:
+  schema: pentest_agent
+  tables:
+    organization:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-lifecycle", dsar_action: none }
+        slug: { pii_class: none, purpose: "tenant-identification", retention_rule: "org-lifecycle", dsar_action: none }
+        state: { pii_class: none, purpose: "tenant-lifecycle", retention_rule: "org-lifecycle", dsar_action: none }
+        retention_days: { pii_class: none, purpose: "retention-policy", retention_rule: "org-lifecycle", dsar_action: none }
+        kill_switch: { pii_class: none, purpose: "emergency-stop", retention_rule: "org-lifecycle", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-lifecycle", dsar_action: none }
+        version: { pii_class: none, purpose: "optimistic-concurrency", retention_rule: "org-lifecycle", dsar_action: none }
+        created_xact: { pii_class: none, purpose: "provisioning-guard", retention_rule: "org-lifecycle", dsar_action: none }
+        stop_revision: { pii_class: none, purpose: "emergency-stop-versioning", retention_rule: "org-lifecycle", dsar_action: none }
+        external_ai_policy: { pii_class: none, purpose: "provider-allowlist-governance", retention_rule: "org-lifecycle", dsar_action: none }
+
+    identity:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        id: { pii_class: indirect, purpose: "user-identifier", retention_rule: "account-lifecycle", dsar_action: export }
+        issuer: { pii_class: indirect, purpose: "federated-auth", retention_rule: "account-lifecycle", dsar_action: export }
+        subject: { pii_class: direct, purpose: "user-authentication", retention_rule: "account-lifecycle", dsar_action: pseudonymize }
+        processing_restricted: { pii_class: none, purpose: "dsar-restriction-flag", retention_rule: "account-lifecycle", dsar_action: export }
+        deleted_at: { pii_class: none, purpose: "dsar-erasure-timestamp", retention_rule: "account-lifecycle", dsar_action: export }
+
+    role:
+      rls_required: false
+      legal_basis: "legitimate_interest"
+      columns:
+        id: { pii_class: none, purpose: "rbac-catalog", retention_rule: "static-catalog", dsar_action: none }
+
+    platform_admin:
+      rls_required: true
+      legal_basis: "legitimate_interest"
+      columns:
+        user_id: { pii_class: indirect, purpose: "platform-authorization", retention_rule: "account-lifecycle", dsar_action: delete }
+
+    organization_membership:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-membership", retention_rule: "membership-lifecycle", dsar_action: export }
+        user_id: { pii_class: indirect, purpose: "tenant-membership", retention_rule: "membership-lifecycle", dsar_action: delete }
+        role_id: { pii_class: indirect, purpose: "rbac-authorization", retention_rule: "membership-lifecycle", dsar_action: export }
+
+    customer:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "customer-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        slug: { pii_class: none, purpose: "customer-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        name: { pii_class: indirect, purpose: "engagement-management", retention_rule: "org-retention-days", dsar_action: rectify }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+        version: { pii_class: none, purpose: "optimistic-concurrency", retention_rule: "org-retention-days", dsar_action: none }
+
+    project:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "project-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        customer_id: { pii_class: none, purpose: "customer-link", retention_rule: "org-retention-days", dsar_action: none }
+        slug: { pii_class: none, purpose: "project-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        environment: { pii_class: none, purpose: "scope-classification", retention_rule: "org-retention-days", dsar_action: none }
+        state: { pii_class: none, purpose: "project-lifecycle", retention_rule: "org-retention-days", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+        version: { pii_class: none, purpose: "optimistic-concurrency", retention_rule: "org-retention-days", dsar_action: none }
+        created_xact: { pii_class: none, purpose: "provisioning-guard", retention_rule: "org-retention-days", dsar_action: none }
+        legal_hold: { pii_class: none, purpose: "litigation-hold-protection", retention_rule: "org-retention-days", dsar_action: none }
+
+    project_membership:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "membership-lifecycle", dsar_action: export }
+        project_id: { pii_class: none, purpose: "project-membership", retention_rule: "membership-lifecycle", dsar_action: export }
+        user_id: { pii_class: indirect, purpose: "project-membership", retention_rule: "membership-lifecycle", dsar_action: delete }
+        role_id: { pii_class: indirect, purpose: "rbac-authorization", retention_rule: "membership-lifecycle", dsar_action: export }
+
+    authorization:
+      rls_required: true
+      legal_basis: "legal_obligation"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "legal-mandate-retention", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "legal-mandate-retention", dsar_action: none }
+        id: { pii_class: none, purpose: "mandate-identifier", retention_rule: "legal-mandate-retention", dsar_action: none }
+        revision: { pii_class: none, purpose: "mandate-versioning", retention_rule: "legal-mandate-retention", dsar_action: none }
+        requester_id: { pii_class: indirect, purpose: "sod-traceability", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        delegator_id: { pii_class: indirect, purpose: "legal-delegation", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        verifier_id: { pii_class: indirect, purpose: "sod-traceability", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        document_reference: { pii_class: indirect, purpose: "mandate-reference", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        document_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "legal-mandate-retention", dsar_action: none }
+        status: { pii_class: none, purpose: "mandate-lifecycle", retention_rule: "legal-mandate-retention", dsar_action: none }
+        environment: { pii_class: none, purpose: "scope-classification", retention_rule: "legal-mandate-retention", dsar_action: none }
+        valid_from: { pii_class: none, purpose: "mandate-window", retention_rule: "legal-mandate-retention", dsar_action: none }
+        valid_until: { pii_class: none, purpose: "mandate-window", retention_rule: "legal-mandate-retention", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "legal-mandate-retention", dsar_action: none }
+        document_id: { pii_class: none, purpose: "document-link", retention_rule: "legal-mandate-retention", dsar_action: none }
+        scope_rules: { pii_class: none, purpose: "scope-policy", retention_rule: "legal-mandate-retention", dsar_action: none }
+        limits: { pii_class: none, purpose: "execution-budget", retention_rule: "legal-mandate-retention", dsar_action: none }
+
+    authorization_document:
+      rls_required: true
+      legal_basis: "legal_obligation"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "legal-mandate-retention", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "legal-mandate-retention", dsar_action: none }
+        id: { pii_class: none, purpose: "document-identifier", retention_rule: "legal-mandate-retention", dsar_action: none }
+        uploader_id: { pii_class: indirect, purpose: "custody-traceability", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "legal-mandate-retention", dsar_action: none }
+        nonce: { pii_class: none, purpose: "aead-encryption", retention_rule: "legal-mandate-retention", dsar_action: none }
+        ciphertext: { pii_class: direct, purpose: "encrypted-signed-mandate", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "legal-mandate-retention", dsar_action: none }
+        key_id: { pii_class: none, purpose: "key-rotation-version", retention_rule: "legal-mandate-retention", dsar_action: none }
+
+    authorization_decision:
+      rls_required: true
+      legal_basis: "legal_obligation"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "legal-mandate-retention", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "legal-mandate-retention", dsar_action: none }
+        authorization_id: { pii_class: none, purpose: "mandate-link", retention_rule: "legal-mandate-retention", dsar_action: none }
+        revision: { pii_class: none, purpose: "mandate-versioning", retention_rule: "legal-mandate-retention", dsar_action: none }
+        decision: { pii_class: none, purpose: "approval-audit", retention_rule: "legal-mandate-retention", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "sod-traceability", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        reason: { pii_class: indirect, purpose: "decision-justification", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "legal-mandate-retention", dsar_action: none }
+
+    scope:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        authorization_id: { pii_class: none, purpose: "mandate-link", retention_rule: "org-retention-days", dsar_action: none }
+        authorization_revision: { pii_class: none, purpose: "mandate-versioning", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "rule-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        effect: { pii_class: none, purpose: "scope-policy", retention_rule: "org-retention-days", dsar_action: none }
+        destination_kind: { pii_class: none, purpose: "scope-policy", retention_rule: "org-retention-days", dsar_action: none }
+        destination: { pii_class: none, purpose: "technical-asset", retention_rule: "org-retention-days", dsar_action: none }
+        constraints: { pii_class: none, purpose: "scope-policy", retention_rule: "org-retention-days", dsar_action: none }
+
+    target:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "asset-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        slug: { pii_class: none, purpose: "asset-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        environment: { pii_class: none, purpose: "scope-classification", retention_rule: "org-retention-days", dsar_action: none }
+        canonical_address: { pii_class: none, purpose: "technical-asset", retention_rule: "org-retention-days", dsar_action: none }
+        attribution: { pii_class: none, purpose: "ownership-classification", retention_rule: "org-retention-days", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+        version: { pii_class: none, purpose: "optimistic-concurrency", retention_rule: "org-retention-days", dsar_action: none }
+        third_party_id: { pii_class: none, purpose: "third-party-attribution", retention_rule: "org-retention-days", dsar_action: none }
+
+    login_attempt:
+      rls_required: true
+      legal_basis: "legitimate_interest"
+      columns:
+        state_hash: { pii_class: credential, purpose: "oidc-pkce-state", retention_rule: "ttl-5m-purge", dsar_action: delete }
+        browser_hash: { pii_class: credential, purpose: "oidc-browser-binding", retention_rule: "ttl-5m-purge", dsar_action: delete }
+        nonce: { pii_class: credential, purpose: "oidc-replay-protection", retention_rule: "ttl-5m-purge", dsar_action: delete }
+        verifier: { pii_class: credential, purpose: "oidc-pkce-verifier", retention_rule: "ttl-5m-purge", dsar_action: delete }
+        expires_at: { pii_class: none, purpose: "ttl-expiry", retention_rule: "ttl-5m-purge", dsar_action: delete }
+
+    web_session:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        token_hash: { pii_class: credential, purpose: "session-authentication", retention_rule: "ttl-8h-purge", dsar_action: delete }
+        user_id: { pii_class: indirect, purpose: "session-owner", retention_rule: "ttl-8h-purge", dsar_action: delete }
+        csrf: { pii_class: credential, purpose: "csrf-protection", retention_rule: "ttl-8h-purge", dsar_action: delete }
+        expires_at: { pii_class: none, purpose: "ttl-expiry", retention_rule: "ttl-8h-purge", dsar_action: delete }
+
+    pilot_account:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        user_id: { pii_class: indirect, purpose: "local-account-link", retention_rule: "account-lifecycle", dsar_action: delete }
+        username: { pii_class: direct, purpose: "local-authentication", retention_rule: "account-lifecycle", dsar_action: delete }
+        salt: { pii_class: credential, purpose: "password-kdf", retention_rule: "account-lifecycle", dsar_action: delete }
+        password_hash: { pii_class: credential, purpose: "password-verification", retention_rule: "account-lifecycle", dsar_action: delete }
+        failed_attempts: { pii_class: none, purpose: "brute-force-lockout", retention_rule: "account-lifecycle", dsar_action: delete }
+        locked_until: { pii_class: none, purpose: "brute-force-lockout", retention_rule: "account-lifecycle", dsar_action: delete }
+
+    pilot_token:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        digest: { pii_class: credential, purpose: "cli-authentication", retention_rule: "ttl-1h-purge", dsar_action: delete }
+        user_id: { pii_class: indirect, purpose: "cli-session-owner", retention_rule: "ttl-1h-purge", dsar_action: delete }
+        username: { pii_class: direct, purpose: "cli-identity-lookup", retention_rule: "ttl-1h-purge", dsar_action: delete }
+        expires_at: { pii_class: none, purpose: "ttl-expiry", retention_rule: "ttl-1h-purge", dsar_action: delete }
+
+    pilot_bootstrap:
+      rls_required: true
+      legal_basis: "legitimate_interest"
+      columns:
+        redeemed: { pii_class: none, purpose: "single-use-bootstrap", retention_rule: "instance-lifecycle", dsar_action: none }
+
+    assessment:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "assessment-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "audit-traceability", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        label: { pii_class: indirect, purpose: "assessment-label", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    assessment_plan:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "plan-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "audit-traceability", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        assessment_id: { pii_class: none, purpose: "assessment-link", retention_rule: "org-retention-days", dsar_action: none }
+        authorization_id: { pii_class: none, purpose: "mandate-link", retention_rule: "org-retention-days", dsar_action: none }
+        authorization_revision: { pii_class: none, purpose: "mandate-versioning", retention_rule: "org-retention-days", dsar_action: none }
+        idempotency_digest: { pii_class: none, purpose: "idempotency", retention_rule: "org-retention-days", dsar_action: none }
+        request_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "org-retention-days", dsar_action: none }
+        digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "org-retention-days", dsar_action: none }
+        snapshot: { pii_class: none, purpose: "immutable-scope-review", retention_rule: "org-retention-days", dsar_action: none }
+        checked_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    assessment_plan_target:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        plan_id: { pii_class: none, purpose: "plan-link", retention_rule: "org-retention-days", dsar_action: none }
+        target_id: { pii_class: none, purpose: "asset-link", retention_rule: "org-retention-days", dsar_action: none }
+
+    assessment_plan_event:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        plan_id: { pii_class: none, purpose: "plan-link", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "event-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        kind: { pii_class: none, purpose: "event-classification", retention_rule: "org-retention-days", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    assessment_plan_outbox:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        plan_id: { pii_class: none, purpose: "plan-link", retention_rule: "org-retention-days", dsar_action: none }
+        event_id: { pii_class: none, purpose: "outbox-delivery", retention_rule: "org-retention-days", dsar_action: none }
+
+    legacy_import:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "import-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "audit-traceability", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        source_format: { pii_class: none, purpose: "provenance", retention_rule: "org-retention-days", dsar_action: none }
+        source_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "org-retention-days", dsar_action: none }
+        findings: { pii_class: indirect, purpose: "imported-security-findings", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    project_team_selection:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        version: { pii_class: none, purpose: "selection-versioning", retention_rule: "org-retention-days", dsar_action: none }
+        mode_id: { pii_class: none, purpose: "team-mode-policy", retention_rule: "org-retention-days", dsar_action: none }
+        mode_version: { pii_class: none, purpose: "team-mode-policy", retention_rule: "org-retention-days", dsar_action: none }
+        mode_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "org-retention-days", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "audit-traceability", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    evidence_permission:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "evidence-permission-window", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "evidence-permission-window", dsar_action: none }
+        id: { pii_class: none, purpose: "permission-identifier", retention_rule: "evidence-permission-window", dsar_action: none }
+        revision: { pii_class: none, purpose: "permission-versioning", retention_rule: "evidence-permission-window", dsar_action: none }
+        requester_id: { pii_class: indirect, purpose: "sod-traceability", retention_rule: "evidence-permission-window", dsar_action: preserve_audit }
+        plan_id: { pii_class: none, purpose: "plan-link", retention_rule: "evidence-permission-window", dsar_action: none }
+        idempotency_digest: { pii_class: none, purpose: "idempotency", retention_rule: "evidence-permission-window", dsar_action: none }
+        request_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "evidence-permission-window", dsar_action: none }
+        spec: { pii_class: none, purpose: "evidence-governance-spec", retention_rule: "evidence-permission-window", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "evidence-permission-window", dsar_action: none }
+
+    evidence_decision:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "evidence-permission-window", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "evidence-permission-window", dsar_action: none }
+        permission_id: { pii_class: none, purpose: "permission-link", retention_rule: "evidence-permission-window", dsar_action: none }
+        revision: { pii_class: none, purpose: "permission-versioning", retention_rule: "evidence-permission-window", dsar_action: none }
+        kind: { pii_class: none, purpose: "approval-audit", retention_rule: "evidence-permission-window", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "sod-traceability", retention_rule: "evidence-permission-window", dsar_action: preserve_audit }
+        reason: { pii_class: indirect, purpose: "decision-justification", retention_rule: "evidence-permission-window", dsar_action: preserve_audit }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "evidence-permission-window", dsar_action: none }
+
+    evidence_projection:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "evidence-7d-or-30d-sweep", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "evidence-7d-or-30d-sweep", dsar_action: none }
+        id: { pii_class: none, purpose: "projection-identifier", retention_rule: "evidence-7d-or-30d-sweep", dsar_action: none }
+        permission_id: { pii_class: none, purpose: "permission-link", retention_rule: "evidence-7d-or-30d-sweep", dsar_action: none }
+        revision: { pii_class: none, purpose: "permission-versioning", retention_rule: "evidence-7d-or-30d-sweep", dsar_action: none }
+        source_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "evidence-7d-or-30d-sweep", dsar_action: none }
+        projection_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "evidence-7d-or-30d-sweep", dsar_action: none }
+        nonce: { pii_class: none, purpose: "aead-encryption", retention_rule: "evidence-7d-or-30d-sweep", dsar_action: none }
+        ciphertext: { pii_class: indirect, purpose: "encrypted-minimized-evidence", retention_rule: "evidence-7d-or-30d-sweep", dsar_action: delete }
+        key_id: { pii_class: none, purpose: "key-rotation-version", retention_rule: "evidence-7d-or-30d-sweep", dsar_action: none }
+
+    evidence_disposition:
+      rls_required: true
+      legal_basis: "legal_obligation"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "immutable-disposition-receipt", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "immutable-disposition-receipt", dsar_action: none }
+        permission_id: { pii_class: none, purpose: "permission-link", retention_rule: "immutable-disposition-receipt", dsar_action: none }
+        revision: { pii_class: none, purpose: "permission-versioning", retention_rule: "immutable-disposition-receipt", dsar_action: none }
+        source_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "immutable-disposition-receipt", dsar_action: none }
+        kind: { pii_class: none, purpose: "disposition-type", retention_rule: "immutable-disposition-receipt", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "withdrawal-traceability", retention_rule: "immutable-disposition-receipt", dsar_action: preserve_audit }
+        reason: { pii_class: indirect, purpose: "withdrawal-justification", retention_rule: "immutable-disposition-receipt", dsar_action: preserve_audit }
+        recorded_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "immutable-disposition-receipt", dsar_action: none }
+
+    organization_stop_event:
+      rls_required: true
+      legal_basis: "legitimate_interest"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "security-audit-retention", dsar_action: none }
+        revision: { pii_class: none, purpose: "monotonic-sequence", retention_rule: "security-audit-retention", dsar_action: none }
+        enabled: { pii_class: none, purpose: "emergency-stop-state", retention_rule: "security-audit-retention", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "audit-traceability", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        reason: { pii_class: indirect, purpose: "stop-justification", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "security-audit-retention", dsar_action: none }
+
+    offline_analysis:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "analysis-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "audit-traceability", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        plan_id: { pii_class: none, purpose: "plan-link", retention_rule: "org-retention-days", dsar_action: none }
+        permission_id: { pii_class: none, purpose: "permission-link", retention_rule: "org-retention-days", dsar_action: none }
+        permission_revision: { pii_class: none, purpose: "permission-versioning", retention_rule: "org-retention-days", dsar_action: none }
+        selection_version: { pii_class: none, purpose: "team-mode-version", retention_rule: "org-retention-days", dsar_action: none }
+        idempotency_digest: { pii_class: none, purpose: "idempotency", retention_rule: "org-retention-days", dsar_action: none }
+        request_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "org-retention-days", dsar_action: none }
+        snapshot_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "org-retention-days", dsar_action: none }
+        snapshot: { pii_class: none, purpose: "analysis-metadata", retention_rule: "org-retention-days", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    analysis_reservation:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        analysis_id: { pii_class: none, purpose: "analysis-link", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "reservation-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        idempotency_digest: { pii_class: none, purpose: "idempotency", retention_rule: "org-retention-days", dsar_action: none }
+        request_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "org-retention-days", dsar_action: none }
+        step_id: { pii_class: none, purpose: "workflow-step", retention_rule: "org-retention-days", dsar_action: none }
+        input_bytes: { pii_class: none, purpose: "budget-accounting", retention_rule: "org-retention-days", dsar_action: none }
+        calls: { pii_class: none, purpose: "budget-accounting", retention_rule: "org-retention-days", dsar_action: none }
+        input_tokens: { pii_class: none, purpose: "budget-accounting", retention_rule: "org-retention-days", dsar_action: none }
+        output_tokens: { pii_class: none, purpose: "budget-accounting", retention_rule: "org-retention-days", dsar_action: none }
+        started_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+        expires_at: { pii_class: none, purpose: "lease-expiry", retention_rule: "org-retention-days", dsar_action: none }
+
+    analysis_settlement:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        analysis_id: { pii_class: none, purpose: "analysis-link", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "reservation-link", retention_rule: "org-retention-days", dsar_action: none }
+        outcome: { pii_class: none, purpose: "budget-reconciliation", retention_rule: "org-retention-days", dsar_action: none }
+        input_bytes: { pii_class: none, purpose: "budget-accounting", retention_rule: "org-retention-days", dsar_action: none }
+        calls: { pii_class: none, purpose: "budget-accounting", retention_rule: "org-retention-days", dsar_action: none }
+        input_tokens: { pii_class: none, purpose: "budget-accounting", retention_rule: "org-retention-days", dsar_action: none }
+        output_tokens: { pii_class: none, purpose: "budget-accounting", retention_rule: "org-retention-days", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    analysis_event:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        analysis_id: { pii_class: none, purpose: "analysis-link", retention_rule: "org-retention-days", dsar_action: none }
+        sequence: { pii_class: none, purpose: "event-ordering", retention_rule: "org-retention-days", dsar_action: none }
+        kind: { pii_class: none, purpose: "event-classification", retention_rule: "org-retention-days", dsar_action: none }
+        reservation_id: { pii_class: none, purpose: "reservation-link", retention_rule: "org-retention-days", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    analysis_step_outcome:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        analysis_id: { pii_class: none, purpose: "analysis-link", retention_rule: "org-retention-days", dsar_action: none }
+        idempotency_digest: { pii_class: none, purpose: "idempotency", retention_rule: "org-retention-days", dsar_action: none }
+        step_id: { pii_class: none, purpose: "workflow-step", retention_rule: "org-retention-days", dsar_action: none }
+        reservation_id: { pii_class: none, purpose: "reservation-link", retention_rule: "org-retention-days", dsar_action: none }
+        state: { pii_class: none, purpose: "step-state", retention_rule: "org-retention-days", dsar_action: none }
+        reason: { pii_class: none, purpose: "step-error-code", retention_rule: "org-retention-days", dsar_action: none }
+        output: { pii_class: none, purpose: "structured-analysis-output", retention_rule: "org-retention-days", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+        strategy: { pii_class: none, purpose: "execution-strategy", retention_rule: "org-retention-days", dsar_action: none }
+        proposal_error: { pii_class: none, purpose: "inference-error-code", retention_rule: "org-retention-days", dsar_action: none }
+        proposal_receipt: { pii_class: none, purpose: "ai-proposal-provenance", retention_rule: "org-retention-days", dsar_action: none }
+
+    analysis_cancellation:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        analysis_id: { pii_class: none, purpose: "analysis-link", retention_rule: "org-retention-days", dsar_action: none }
+        cancelled_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    analysis_review_decision:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        analysis_id: { pii_class: none, purpose: "analysis-link", retention_rule: "org-retention-days", dsar_action: none }
+        conclusion_id: { pii_class: none, purpose: "conclusion-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "human-oversight-traceability", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        decision: { pii_class: none, purpose: "human-oversight-decision", retention_rule: "org-retention-days", dsar_action: none }
+        reason: { pii_class: indirect, purpose: "decision-justification", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        decided_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    analysis_publication:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "evidence-permission-window", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "evidence-permission-window", dsar_action: none }
+        analysis_id: { pii_class: none, purpose: "analysis-link", retention_rule: "evidence-permission-window", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "publisher-traceability", retention_rule: "evidence-permission-window", dsar_action: preserve_audit }
+        permission_id: { pii_class: none, purpose: "permission-link", retention_rule: "evidence-permission-window", dsar_action: none }
+        permission_revision: { pii_class: none, purpose: "permission-versioning", retention_rule: "evidence-permission-window", dsar_action: none }
+        snapshot: { pii_class: indirect, purpose: "published-metadata", retention_rule: "evidence-permission-window", dsar_action: preserve_audit }
+        sources: { pii_class: none, purpose: "source-digests", retention_rule: "evidence-permission-window", dsar_action: none }
+        report: { pii_class: indirect, purpose: "published-html-report", retention_rule: "evidence-permission-window", dsar_action: preserve_audit }
+        report_digest: { pii_class: none, purpose: "integrity-hash", retention_rule: "evidence-permission-window", dsar_action: none }
+        published_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "evidence-permission-window", dsar_action: none }
+
+    privacy_notice_version:
+      rls_required: true
+      legal_basis: "legal_obligation"
+      columns:
+        version: { pii_class: none, purpose: "notice-versioning", retention_rule: "legal-retention", dsar_action: none }
+        locale: { pii_class: none, purpose: "notice-localization", retention_rule: "legal-retention", dsar_action: none }
+        content_sha256: { pii_class: none, purpose: "integrity-hash", retention_rule: "legal-retention", dsar_action: none }
+        effective_from: { pii_class: none, purpose: "notice-effective-date", retention_rule: "legal-retention", dsar_action: none }
+        summary_json: { pii_class: none, purpose: "iso-29184-layered-notice", retention_rule: "legal-retention", dsar_action: none }
+
+    consent_record:
+      rls_required: true
+      legal_basis: "consent"
+      columns:
+        id: { pii_class: none, purpose: "consent-receipt-id", retention_rule: "legal-proof-retention", dsar_action: export }
+        user_id: { pii_class: indirect, purpose: "pii-principal-link", retention_rule: "legal-proof-retention", dsar_action: export }
+        org_id: { pii_class: none, purpose: "tenant-scope", retention_rule: "legal-proof-retention", dsar_action: export }
+        purpose: { pii_class: none, purpose: "consent-purpose", retention_rule: "legal-proof-retention", dsar_action: export }
+        notice_version: { pii_class: none, purpose: "notice-link", retention_rule: "legal-proof-retention", dsar_action: export }
+        notice_sha256: { pii_class: none, purpose: "notice-integrity-proof", retention_rule: "legal-proof-retention", dsar_action: export }
+        status: { pii_class: none, purpose: "consent-state", retention_rule: "legal-proof-retention", dsar_action: export }
+        granted_at: { pii_class: none, purpose: "consent-timestamp", retention_rule: "legal-proof-retention", dsar_action: export }
+        revoked_at: { pii_class: none, purpose: "revocation-timestamp", retention_rule: "legal-proof-retention", dsar_action: export }
+        proof_digest: { pii_class: none, purpose: "iso-ts-27560-proof", retention_rule: "legal-proof-retention", dsar_action: export }
+
+    dsar_request:
+      rls_required: true
+      legal_basis: "legal_obligation"
+      columns:
+        id: { pii_class: none, purpose: "dsar-identifier", retention_rule: "legal-proof-retention", dsar_action: export }
+        user_id: { pii_class: indirect, purpose: "pii-principal-link", retention_rule: "legal-proof-retention", dsar_action: export }
+        kind: { pii_class: none, purpose: "dsar-right-type", retention_rule: "legal-proof-retention", dsar_action: export }
+        status: { pii_class: none, purpose: "dsar-workflow-state", retention_rule: "legal-proof-retention", dsar_action: export }
+        reason: { pii_class: indirect, purpose: "dsar-requester-note", retention_rule: "legal-proof-retention", dsar_action: export }
+        requested_at: { pii_class: none, purpose: "dsar-timestamp", retention_rule: "legal-proof-retention", dsar_action: export }
+        due_at: { pii_class: none, purpose: "dsar-legal-deadline", retention_rule: "legal-proof-retention", dsar_action: export }
+        completed_at: { pii_class: none, purpose: "dsar-completion-timestamp", retention_rule: "legal-proof-retention", dsar_action: export }
+
+    dsar_tombstone:
+      rls_required: true
+      legal_basis: "legal_obligation"
+      columns:
+        user_id: { pii_class: indirect, purpose: "erasure-replay-key", retention_rule: "immutable-erasure-proof", dsar_action: preserve_audit }
+        pseudonym: { pii_class: none, purpose: "irreversible-tombstone", retention_rule: "immutable-erasure-proof", dsar_action: preserve_audit }
+        reason_code: { pii_class: none, purpose: "erasure-classification", retention_rule: "immutable-erasure-proof", dsar_action: preserve_audit }
+        executed_at: { pii_class: none, purpose: "erasure-timestamp", retention_rule: "immutable-erasure-proof", dsar_action: preserve_audit }
+
+    security_audit_event:
+      rls_required: true
+      legal_basis: "legal_obligation"
+      columns:
+        id: { pii_class: none, purpose: "audit-event-identifier", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        seq: { pii_class: none, purpose: "hash-chain-sequence", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        actor_id: { pii_class: indirect, purpose: "audit-actor-traceability", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        event_type: { pii_class: none, purpose: "security-event-classification", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        resource_type: { pii_class: none, purpose: "audited-resource-type", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        resource_id: { pii_class: none, purpose: "audited-resource-id", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        request_id: { pii_class: none, purpose: "request-correlation", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        metadata_json: { pii_class: indirect, purpose: "redacted-event-metadata", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        prev_hash: { pii_class: none, purpose: "tamper-evident-chain", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        event_hash: { pii_class: none, purpose: "tamper-evident-chain", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+        occurred_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "security-audit-retention", dsar_action: preserve_audit }
+
+sqlite_local:
+  tables:
+    findings:
+      legal_basis: "contract"
+      columns:
+        id: { pii_class: none, purpose: "local-pk", retention_rule: "local-cli-purge", dsar_action: delete }
+        url: { pii_class: indirect, purpose: "target-url", retention_rule: "local-cli-purge", dsar_action: delete }
+        type: { pii_class: none, purpose: "finding-classification", retention_rule: "local-cli-purge", dsar_action: delete }
+        detail: { pii_class: indirect, purpose: "finding-description", retention_rule: "local-cli-purge", dsar_action: delete }
+        payload: { pii_class: indirect, purpose: "test-value", retention_rule: "local-cli-purge", dsar_action: delete }
+        extra: { pii_class: indirect, purpose: "technical-metadata", retention_rule: "local-cli-purge", dsar_action: delete }
+
+    offline_results:
+      legal_basis: "contract"
+      columns:
+        id: { pii_class: none, purpose: "result-identifier", retention_rule: "local-cli-purge", dsar_action: delete }
+        url: { pii_class: indirect, purpose: "target-url", retention_rule: "local-cli-purge", dsar_action: delete }
+        sha256: { pii_class: none, purpose: "integrity-hash", retention_rule: "local-cli-purge", dsar_action: delete }
+        snapshot: { pii_class: indirect, purpose: "local-audit-snapshot", retention_rule: "local-cli-purge", dsar_action: delete }
+
+    offline_findings:
+      legal_basis: "contract"
+      columns:
+        id: { pii_class: none, purpose: "local-pk", retention_rule: "local-cli-purge", dsar_action: delete }
+        result_id: { pii_class: none, purpose: "result-link", retention_rule: "local-cli-purge", dsar_action: delete }
+        position: { pii_class: none, purpose: "finding-order", retention_rule: "local-cli-purge", dsar_action: delete }
+        observed_url: { pii_class: indirect, purpose: "observed-url", retention_rule: "local-cli-purge", dsar_action: delete }
+        type: { pii_class: none, purpose: "finding-classification", retention_rule: "local-cli-purge", dsar_action: delete }
+        detail: { pii_class: indirect, purpose: "finding-description", retention_rule: "local-cli-purge", dsar_action: delete }
+        payload: { pii_class: indirect, purpose: "test-value", retention_rule: "local-cli-purge", dsar_action: delete }
+        extra: { pii_class: indirect, purpose: "technical-metadata", retention_rule: "local-cli-purge", dsar_action: delete }
+        status: { pii_class: none, purpose: "finding-status", retention_rule: "local-cli-purge", dsar_action: delete }
+        confidence: { pii_class: none, purpose: "finding-confidence", retention_rule: "local-cli-purge", dsar_action: delete }

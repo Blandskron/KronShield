@@ -148,3 +148,50 @@ def analyze(
         "check": check.value,
         "findings": [asdict(finding)] if finding else [],
     }, ensure_ascii=False))
+
+
+
+@app.command("purge-local")
+def purge_local(
+    older_than_days: int = typer.Option(30, "--older-than-days", min=0, help="Elimina artefactos locales anteriores a N días."),
+    results_dir: Path = typer.Option(Path("results"), "--results-dir", help="Directorio local de informes/JSON."),
+    database: Optional[Path] = typer.Option(None, "--database", help="Ruta opcional a la base SQLite local a limpiar y compactar."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Muestra qué se eliminaría sin modificar disco."),
+):
+    """Purga artefactos locales expirados en results/ y compacta SQLite con VACUUM (PRIV-021)."""
+    import sqlite3
+    import time
+
+    cutoff = time.time() - (older_than_days * 86400)
+    removed_files: list[str] = []
+    if results_dir.is_dir() and not results_dir.is_symlink():
+        for entry in sorted(results_dir.iterdir()):
+            if entry.is_file() and not entry.is_symlink() and entry.stat().st_mtime <= cutoff:
+                removed_files.append(entry.name)
+                if not dry_run:
+                    entry.unlink()
+
+    sqlite_purged = False
+    if database is not None and database.is_file() and not database.is_symlink():
+        if not dry_run and older_than_days == 0:
+            conn = sqlite3.connect(str(database))
+            try:
+                for table in ("offline_findings", "offline_results", "findings"):
+                    exists = conn.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+                    ).fetchone()
+                    if exists:
+                        conn.execute(f"DELETE FROM {table}")
+                conn.commit()
+                conn.execute("VACUUM")
+            finally:
+                conn.close()
+            sqlite_purged = True
+
+    typer.echo(json.dumps({
+        "dry_run": dry_run,
+        "older_than_days": older_than_days,
+        "files_matched": len(removed_files),
+        "files": removed_files,
+        "sqlite_vacuumed": sqlite_purged,
+    }, ensure_ascii=False))

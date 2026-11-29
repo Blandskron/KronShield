@@ -1,6 +1,10 @@
+from application.redaction import redact_summary_payload
+
+
 def summary_prompt(data: dict) -> str:
-    url = data.get("url", "URL no especificada")
-    findings = data.get("findings", [])
+    sanitized, _ = redact_summary_payload(data)
+    url = sanitized.get("url", "URL no especificada")
+    findings = sanitized.get("findings", [])
 
     formatted_findings = ""
     for idx, f in enumerate(findings, 1):
@@ -9,8 +13,6 @@ def summary_prompt(data: dict) -> str:
         formatted_findings += f"- Hallazgo {idx} [{ftype}]: {detail}\n"
         if f.get("url"):
             formatted_findings += f"  URL: {f['url']}\n"
-        if f.get("payload"):
-            formatted_findings += f"  Payload: {f['payload']}\n"
         extra = f.get("extra") or {}
         if isinstance(extra, dict) and extra.get("missing_security_headers"):
             formatted_findings += (

@@ -4,6 +4,7 @@ import os
 from contextlib import asynccontextmanager
 from http import HTTPStatus
 from pathlib import Path
+from time import monotonic
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -26,16 +27,19 @@ from adapters.api.legacy import legacy_routes
 from adapters.api.memberships import membership_routes
 from adapters.api.oidc import OIDCProvider, OIDCSettings
 from adapters.api.pilot import pilot_routes
+from adapters.api.privacy import privacy_routes
 from adapters.api.scope_reviews import scope_review_routes
 from adapters.api.team_modes import team_mode_routes
 from application.access import AccessError
 from application.authentication import Authentication
 from application.documents import DocumentCipher
+from core.logger import logger
 from infra.auth_store import RUNTIME_ROLE_QUERY, PostgresAuthStore, UnsafeRuntimeRole
 from infra.pilot_auth import PilotStore
 
 
-ERROR_STATUSES = (400, 401, 403, 404, 409, 412, 413, 415, 422, 428, 503)
+ERROR_STATUSES = (400, 401, 403, 404, 409, 412, 413, 415, 422, 423, 428, 429, 503)
+SECURE_SSLMODES = frozenset({"require", "verify-ca", "verify-full"})
 
 
 def build_app(access: RequestAuth, store: PostgresAuthStore, *, cipher: DocumentCipher | None = None,
@@ -82,9 +86,22 @@ def build_app(access: RequestAuth, store: PostgresAuthStore, *, cipher: Document
     @api.middleware("http")
     async def request_metadata(request: Request, call_next):
         request.state.request_id = uuid4()
+        started = monotonic()
         response = await call_next(request)
+        duration_ms = round((monotonic() - started) * 1000, 2)
         response.headers.setdefault("Cache-Control", "no-store")
         response.headers["X-Request-ID"] = str(request.state.request_id)
+        logger.info(
+            "http_request",
+            extra={
+                "event": "http_request",
+                "request_id": str(request.state.request_id),
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "duration_ms": duration_ms,
+            },
+        )
         return response
 
     @api.get("/api/v1/health", response_model=Health)
@@ -107,6 +124,7 @@ def build_app(access: RequestAuth, store: PostgresAuthStore, *, cipher: Document
     api.include_router(auth_routes(access, store))
     api.include_router(pilot_routes(access, pilot))
     api.include_router(membership_routes(access, store))
+    api.include_router(privacy_routes(access, store))
     if cipher is not None:
         api.include_router(engagement_routes(access, store, cipher))
         api.include_router(scope_review_routes(access, store))
@@ -130,6 +148,7 @@ def build_app(access: RequestAuth, store: PostgresAuthStore, *, cipher: Document
                 if path in {
                     "/api/v1/health", "/api/v1/ready", "/api/v1/auth/login", "/api/v1/auth/callback",
                     "/api/v1/auth/mode", "/api/v1/bootstrap/redeem", "/api/v1/auth/local/login", "/api/v1/auth/local/token",
+                    "/api/v1/privacy/notice",
                 }:
                     operation["security"] = []
                 elif path == "/api/v1/auth/logout":
@@ -171,13 +190,25 @@ def create_app() -> FastAPI:
         files = Path(os.environ["PENTEST_AGENT_PILOT_FILES"])
         url = URL.create("postgresql+psycopg", username="pentest_login", host="postgres",
                          database="pentest", password=(files / "runtime").read_text().strip())
-        cipher = DocumentCipher((files / "document-key").read_text().strip())
+        cipher = DocumentCipher.from_env(
+            (files / "document-key").read_text().strip(),
+            active_key_id=os.getenv("PENTEST_AGENT_DOCUMENT_KEY_ID"),
+            keyring_json=os.getenv("PENTEST_AGENT_DOCUMENT_KEYRING"),
+        )
     elif mode == "oidc":
         settings = _oidc_settings(origin)
         url = make_url(os.environ["PENTEST_AGENT_RUNTIME_URL"])
         if url.drivername != "postgresql+psycopg":
             raise ValueError("PENTEST_AGENT_RUNTIME_URL must use postgresql+psycopg")
-        cipher = DocumentCipher(os.environ["PENTEST_AGENT_DOCUMENT_KEY"])
+        if os.getenv("PENTEST_AGENT_ALLOW_INSECURE_DB") != "1":
+            sslmode = url.query.get("sslmode")
+            if sslmode not in SECURE_SSLMODES:
+                raise ValueError("PENTEST_AGENT_RUNTIME_URL must set sslmode to require, verify-ca or verify-full")
+        cipher = DocumentCipher.from_env(
+            os.environ["PENTEST_AGENT_DOCUMENT_KEY"],
+            active_key_id=os.getenv("PENTEST_AGENT_DOCUMENT_KEY_ID"),
+            keyring_json=os.getenv("PENTEST_AGENT_DOCUMENT_KEYRING"),
+        )
     else:
         raise ValueError("Unknown authentication mode")
 

@@ -77,16 +77,56 @@ def _render_markdown(content: str) -> str:
     return "\n".join(blocks)
 
 
+def _ai_meta_tags(ai_metadata: dict[str, str] | None) -> str:
+    if not ai_metadata:
+        return ""
+    lines = ['    <meta name="ai-generated" content="true">']
+    for key, meta_name in (
+        ("provider", "ai-provider"),
+        ("model", "ai-model"),
+        ("human_oversight", "ai-human-oversight"),
+    ):
+        value = ai_metadata.get(key)
+        if value:
+            lines.append(f'    <meta name="{meta_name}" content="{escape(str(value), quote=True)}">')
+    return "\n" + "\n".join(lines)
+
+
+def _ai_disclosure_banner(ai_metadata: dict[str, str]) -> str:
+    provider = escape(str(ai_metadata.get("provider", "externo")))
+    model = escape(str(ai_metadata.get("model", "no especificado")))
+    oversight = ai_metadata.get("human_oversight", "unreviewed-draft")
+    if oversight == "approved-by-reviewer":
+        oversight_text = "Revisado y aprobado por un revisor humano antes de su publicación."
+    else:
+        oversight_text = "Borrador asistido por IA pendiente de revisión humana."
+    return (
+        '<aside class="ai-notice" role="note">'
+        "<strong>Aviso de transparencia IA (EU AI Act Art. 50):</strong> "
+        "Este informe contiene contenido asistido por inteligencia artificial "
+        f"(proveedor: <code>{provider}</code>, modelo: <code>{model}</code>). "
+        f"{oversight_text}"
+        "</aside>"
+    )
+
+
 def _document(target: str, body_html: str, *, heading: str = "Informe Técnico de Auditoría",
-              subject_label: str = "Objetivo", title: str = "Informe de Auditoría") -> str:
+              subject_label: str = "Objetivo", title: str = "Informe de Auditoría",
+              ai_metadata: dict[str, str] | None = None) -> str:
     label = escape(target)
+    ai_meta = _ai_meta_tags(ai_metadata)
+    ai_style = (
+        "\n        .ai-notice { background: #f4f7fb; border-left: 4px solid #0055a5; padding: .75em 1em; margin: 1em 0; }"
+        if ai_metadata
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy"
-          content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+          content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">{ai_meta}
     <title>{escape(title)} - {label}</title>
     <style>
         body {{ font-family: Arial, Helvetica, sans-serif; margin: 2em; background: #fefefe; color: #333; }}
@@ -96,7 +136,7 @@ def _document(target: str, body_html: str, *, heading: str = "Informe Técnico d
         p {{ line-height: 1.6; }}
         ul {{ line-height: 1.6; }}
         code {{ background: #f2f2f2; padding: 1px 4px; border-radius: 3px; font-family: Consolas, monospace; }}
-        .target {{ text-align: center; overflow-wrap: anywhere; }}
+        .target {{ text-align: center; overflow-wrap: anywhere; }}{ai_style}
         p, code, dd, td {{ overflow-wrap: anywhere; }}
         dt {{ font-weight: bold; margin-top: .65em; }}
         dd {{ margin-left: 0; }}
@@ -120,9 +160,27 @@ def generate_html_report(content: str, domain: str) -> str:
     return str(publish_report(_document(domain, _render_markdown(content)), "html"))
 
 
-def generate_audit_html_report(audit: SavedAudit, summary: str | None = None) -> str:
+def _classification_banner(label: str = "CONFIDENCIAL · USO AUTORIZADO") -> str:
+    return (
+        '<p class="classification-banner" role="note">'
+        f"<strong>Clasificación:</strong> {escape(label)} — "
+        "No redistribuir fuera del alcance autorizado."
+        "</p>"
+    )
+
+
+def generate_audit_html_report(
+    audit: SavedAudit,
+    summary: str | None = None,
+    *,
+    ai_metadata: dict[str, str] | None = None,
+) -> str:
     """Publish a deterministic report of the saved observations."""
-    blocks = ["<h2>Hallazgos registrados</h2>", f"<p>Total de registros: {len(audit.findings)}</p>"]
+    blocks = [
+        _classification_banner(),
+        "<h2>Hallazgos registrados</h2>",
+        f"<p>Total de registros: {len(audit.findings)}</p>",
+    ]
     for index, finding in enumerate(audit.findings, 1):
         blocks.append(f"<h3>{index}. {escape(finding.type)}</h3>")
         if finding.status is not None:
@@ -140,9 +198,19 @@ def generate_audit_html_report(audit: SavedAudit, summary: str | None = None) ->
         if finding.extra and finding.extra.signatures:
             signatures = ", ".join(finding.extra.signatures)
             blocks.append(f"<p>Firmas de error: {escape(signatures)}</p>")
+    effective_ai = None
     if summary:
-        blocks.extend(("<h2>Resumen asistido por IA</h2>", _render_markdown(summary)))
-    return str(publish_report(_document(audit.url, "\n".join(blocks)), "html"))
+        effective_ai = ai_metadata or {
+            "provider": "external-llm",
+            "model": "unspecified",
+            "human_oversight": "unreviewed-draft",
+        }
+        blocks.extend((
+            "<h2>Resumen asistido por IA</h2>",
+            _ai_disclosure_banner(effective_ai),
+            _render_markdown(summary),
+        ))
+    return str(publish_report(_document(audit.url, "\n".join(blocks), ai_metadata=effective_ai), "html"))
 
 
 def render_scope_review_report(plan: dict, assessment_label: str) -> str:
@@ -186,7 +254,22 @@ def render_scope_review_report(plan: dict, assessment_label: str) -> str:
 def render_analysis_report(publication: dict) -> str:
     """Render the frozen offline publication with plain-text evidence references."""
     def fields(pairs):
-        return "".join(f"<dt>{escape(label)}</dt><dd>{escape(str(value))}</dd>" for label, value in pairs)
+        return "\n".join(f"<dt>{escape(label)}</dt><dd>{escape(str(value))}</dd>" for label, value in pairs)
+
+    ai_models = [
+        item["provenance"]["model"]["id"]
+        for item in publication["approved"]
+        if "model" in item.get("provenance", {})
+    ]
+    ai_metadata = (
+        {
+            "provider": "local-inference",
+            "model": ", ".join(sorted(set(ai_models))),
+            "human_oversight": "approved-by-reviewer",
+        }
+        if ai_models
+        else None
+    )
 
     metadata = (
         ("Plan", publication["plan_id"]), ("SHA-256 del plan", publication["plan_hash"]),
@@ -196,7 +279,10 @@ def render_analysis_report(publication: dict) -> str:
         ("Versión de selección", publication["selection_version"]), ("Plantilla", publication["template_version"]),
         ("Conclusiones rechazadas", publication["rejected"]),
     )
-    body = [f"<h2>Registro de publicación</h2><dl>{fields(metadata)}</dl>", "<h2>Conclusiones aprobadas</h2>"]
+    body = [_classification_banner()]
+    if ai_metadata is not None:
+        body.append(_ai_disclosure_banner(ai_metadata))
+    body.extend((f"<h2>Registro de publicación</h2><dl>{fields(metadata)}</dl>", "<h2>Conclusiones aprobadas</h2>"))
     if not publication["approved"]:
         body.append("<p>Sin conclusiones aprobadas.</p>")
     statuses = {"observed": "Observado", "missing": "No observado", "inconclusive": "Inconcluso"}
@@ -239,4 +325,4 @@ def render_analysis_report(publication: dict) -> str:
         if evidence and not matrix:
             body.append(f"<h4>Referencias de evidencia</h4><ul>{evidence}</ul>")
     return _document(publication["analysis_id"], "\n".join(body), heading="Informe de análisis offline",
-                     subject_label="Análisis", title="Análisis offline")
+                     subject_label="Análisis", title="Análisis offline", ai_metadata=ai_metadata)

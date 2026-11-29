@@ -10,6 +10,7 @@ import { AuthorizationForms, Planner } from "./features/planning";
 import { planLocation } from "./features/analysis-links";
 import { TeamSelection } from "./features/team-selection";
 import { History } from "./features/history";
+import { PrivacyCenter } from "./features/privacy";
 import shieldField from "./assets/kronshield-field.svg";
 
 const sections = {
@@ -21,6 +22,7 @@ const sections = {
   planificador: { name: "Planificador", icon: Activity },
   historial: { name: "Historial", icon: FileClock },
   gestion: { name: "Gestión", icon: Settings2 },
+  privacidad: { name: "Privacidad", icon: ShieldCheck },
 };
 type Section = keyof typeof sections;
 
@@ -222,6 +224,7 @@ export default function Workspace({ session }: { session: Models["SessionInfo"] 
             <Button onClick={() => { void organizations.refetch(); if (org) void projects.refetch(); }}>Reintentar</Button>
           </div></Card>
         : organizations.isPending || (org && projects.isPending) ? <p role="status">Cargando el espacio…</p>
+        : section === "privacidad" ? <PrivacyCenter csrf={ctx.csrf} org={ctx.org} />
         : section === "gestion" ? <Administration key={ctx.org} ctx={ctx} />
         : section === "proyectos" ? <Records key={ctx.org} title="Proyectos de la organización"
             items={projectList} columns={["Proyecto", "Entorno", "Estado", "Acción"]}

@@ -159,3 +159,41 @@ jobs:
           npm --prefix frontend test -- pilot.spec.ts
       - if: always()
         run: docker compose -p "$PENTEST_AGENT_E2E_PROJECT" down --volumes
+
+
+  security-compliance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: "0.12.8"
+          python-version: "3.10"
+      - name: Install locked dependencies
+        run: uv sync --locked --no-editable --extra api --extra postgres
+      - name: SAST (Bandit)
+        run: uvx bandit -r adapters application cli core domain gpt infra reports -ll -ii
+      - name: Python dependency audit (pip-audit)
+        run: uvx pip-audit --strict --progress-spinner off
+      - name: Generate Python SBOM (CycloneDX)
+        run: uvx cyclonedx-py environment .venv --output-format JSON --output-file sbom-python.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend dependency audit (npm audit)
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - name: Secret scanning (gitleaks)
+        uses: gitleaks/gitleaks-action@ff98106ed4c7b2bc287b24eaf42907196329070c # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-python
+          path: sbom-python.json
+          retention-days: 30

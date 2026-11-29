@@ -16,7 +16,7 @@ from application.report_input import SavedAudit
 from core import report
 from gpt import client
 from infra import artifacts
-from reports.report_html import generate_audit_html_report, generate_html_report
+from reports.report_html import generate_audit_html_report, generate_html_report, render_analysis_report
 
 
 def test_groq_summary_client_uses_mock_transport(monkeypatch):
@@ -148,3 +148,88 @@ def test_results_directory_symlink_cannot_route_reports_outside_workspace(tmp_pa
     with pytest.raises(ValueError, match="results directory"):
         generate_html_report("Report", "example.com")
     assert list(outside.iterdir()) == []
+
+
+
+def test_deterministic_audit_report_omits_ai_generated_metadata(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    audit = SavedAudit(url="https://scope.example", findings=())
+    html = Path(generate_audit_html_report(audit)).read_text(encoding="utf8")
+    assert 'name="ai-generated"' not in html
+    assert "Aviso de transparencia IA" not in html
+
+
+def test_ai_assisted_audit_report_includes_eu_ai_act_art50_metadata(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    audit = SavedAudit(url="https://scope.example", findings=())
+    html = Path(generate_audit_html_report(
+        audit,
+        "## Resumen\nTexto generado",
+        ai_metadata={"provider": "groq", "model": "openai/gpt-oss-120b", "human_oversight": "unreviewed-draft"},
+    )).read_text(encoding="utf8")
+    assert '<meta name="ai-generated" content="true">' in html
+    assert '<meta name="ai-provider" content="groq">' in html
+    assert '<meta name="ai-model" content="openai/gpt-oss-120b">' in html
+    assert '<meta name="ai-human-oversight" content="unreviewed-draft">' in html
+    assert "Aviso de transparencia IA (EU AI Act Art. 50)" in html
+
+
+def test_analysis_report_tags_local_inference_as_human_approved_ai():
+    publication = {
+        "analysis_id": "11111111-1111-4111-8111-111111111111",
+        "plan_id": "22222222-2222-4222-8222-222222222222",
+        "plan_hash": "a" * 64,
+        "snapshot_digest": "b" * 64,
+        "author_id": "33333333-3333-4333-8333-333333333333",
+        "publisher_id": "44444444-4444-4444-8444-444444444444",
+        "published_at": "2026-11-29T12:00:00Z",
+        "mode_id": "white",
+        "mode_version": 1,
+        "selection_version": 1,
+        "template_version": "v1",
+        "rejected": 0,
+        "approved": [
+            {
+                "id": "step.draft",
+                "status": "observed",
+                "reviewer_id": "44444444-4444-4444-8444-444444444444",
+                "reason": "Aprobado tras revisión",
+                "decided_at": "2026-11-29T12:05:00Z",
+                "observation": None,
+                "citations": ["c" * 64],
+                "provenance": {
+                    "tool": "scope-review",
+                    "mode_id": "white",
+                    "mode_version": 1,
+                    "policy_version": "v1",
+                    "prompt_version": "v1",
+                    "model": {"id": "qwen2.5-1.5b-instruct-q4_k_m", "digest": "d" * 64},
+                },
+            }
+        ],
+    }
+    html = render_analysis_report(publication)
+    assert '<meta name="ai-generated" content="true">' in html
+    assert '<meta name="ai-provider" content="local-inference">' in html
+    assert '<meta name="ai-model" content="qwen2.5-1.5b-instruct-q4_k_m">' in html
+    assert '<meta name="ai-human-oversight" content="approved-by-reviewer">' in html
+    assert "Revisado y aprobado por un revisor humano" in html
+
+
+def test_summary_prompt_redacts_pii_and_excludes_raw_payload():
+    from gpt.prompts import summary_prompt
+
+    prompt = summary_prompt({
+        "url": "https://scope.example/app?token=topsecret123",
+        "findings": [{
+            "type": "sqli",
+            "detail": "Fallo con alice@example.invalid y RUT 11.111.111-1",
+            "payload": "' OR 1=1 -- raw-payload-must-not-leave",
+        }],
+    })
+    assert "topsecret123" not in prompt
+    assert "alice@example.invalid" not in prompt
+    assert "11.111.111-1" not in prompt
+    assert "raw-payload-must-not-leave" not in prompt
+    assert "[REDACTED:EMAIL]" in prompt
+    assert "[REDACTED:CHILEAN_RUT]" in prompt

@@ -179,7 +179,7 @@ def upload_source(connection: Connection, caller: ProjectAccess, permission_id: 
 def _stored_projection(connection: Connection, caller: ProjectAccess, permission_id: UUID,
                        revision: int, digest: str) -> dict | None:
     row = connection.execute(text("""
-        SELECT id, projection_digest, nonce, ciphertext FROM pentest_agent.evidence_projection
+        SELECT id, projection_digest, nonce, ciphertext, key_id FROM pentest_agent.evidence_projection
         WHERE org_id = :org AND project_id = :project AND permission_id = :id
           AND revision = :revision AND source_digest = :digest
     """), {**_context(caller), "id": permission_id, "revision": revision, "digest": digest}).mappings().one_or_none()
@@ -198,10 +198,10 @@ def save_upload(connection: Connection, caller: ProjectAccess, cipher: DocumentC
                                                 permission_id, revision, digest, projection)
     connection.execute(text("""
         INSERT INTO pentest_agent.evidence_projection
-            (org_id, project_id, id, permission_id, revision, source_digest, projection_digest, nonce, ciphertext)
-        VALUES (:org, :project, :id, :permission, :revision, :digest, :projection_digest, :nonce, :ciphertext)
+            (org_id, project_id, id, permission_id, revision, source_digest, projection_digest, nonce, ciphertext, key_id)
+        VALUES (:org, :project, :id, :permission, :revision, :digest, :projection_digest, :nonce, :ciphertext, :key_id)
     """), {**_context(caller), "id": evidence_id, "permission": permission_id, "revision": revision, "digest": digest,
-           "projection_digest": projection_digest, "nonce": nonce, "ciphertext": encrypted})
+           "projection_digest": projection_digest, "nonce": nonce, "ciphertext": encrypted, "key_id": cipher.active_key_id})
     return {"id": evidence_id, "source_digest": digest, "projection_digest": projection_digest}
 
 
@@ -216,7 +216,7 @@ def analysis_context(connection: Connection, caller: ProjectAccess, cipher: Docu
         if stored is None:
             raise AccessError(404, "evidence_not_found")
         raw = cipher.decrypt_evidence(caller.org_id, caller.project_id, stored["id"], permission_id, revision, digest,
-                                      stored["nonce"], stored["ciphertext"])
+                                      stored["nonce"], stored["ciphertext"], key_id=stored.get("key_id", "v1"))
         if sha256(raw).hexdigest() != stored["projection_digest"]:
             raise AccessError(503, "evidence_unavailable")
         content = json.loads(raw)

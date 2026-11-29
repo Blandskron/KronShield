@@ -89,10 +89,22 @@ En el ensayo del 23 de noviembre de 2026, el destino conservó el hash del plan 
 
 Desde la migración `0009_evidence_retention`, una fuente dura hasta el primero de tres límites. Se aplica el final del permiso de evidencia aprobado, el plazo `retain_until` aprobado para la fuente cuando exista y el máximo por clase desde el inicio del permiso. Los máximos del piloto son 30 días para `internal` y 7 días para `restricted`. Un aprobador distinto del solicitante puede retirar una fuente antes de esa fecha. El vencimiento y el retiro bloquean la lectura de su proyección inmediatamente.
 
-La operación de mantenimiento registra los vencimientos y elimina las proyecciones cifradas vencidas o retiradas de la base activa. Ejecútala con el proyecto Compose explícito y conserva el conteo con el registro operativo.
+La operación de mantenimiento unificada registra los vencimientos, elimina proyecciones vencidas o retiradas, purga sesiones/tokens expirados (> 24 h) y aplica `organization.retention_days` respetando `legal_hold`. Ejecútala con el proyecto Compose explícito y conserva el resumen JSON en el registro operativo.
 
 ```powershell
-docker compose -p $Source run --rm --no-deps -T migrate python deploy/pilot.py sweep-evidence
+docker compose -p $Source run --rm --no-deps -T migrate python deploy/pilot.py sweep-all
+```
+
+Para respaldos y restauraciones, cifra siempre el archivo de dump fuera del repositorio y exporta junto a `withdrawals.csv` el archivo `dsar_tombstones.csv` para garantizar que identidades suprimidas mediante DSAR no reaparezcan al restaurar:
+
+```powershell
+docker compose -p $Source run --rm --no-deps -T migrate python deploy/pilot.py export-tombstones > dsar_tombstones.csv
+```
+
+Ante un incidente de seguridad o privacidad, sigue [INCIDENT_RESPONSE_SOP.md](compliance/INCIDENT_RESPONSE_SOP.md) y genera el paquete forense firmado con SHA-256:
+
+```powershell
+docker compose -p $Source run --rm --no-deps -T migrate python deploy/pilot.py export-incident-bundle UUID_ORG > incident-bundle.json
 ```
 
 Los respaldos existentes conservan los datos que contenían al crearse. Define con el responsable de los datos su fecha de eliminación, conserva la clave separada y custodia un archivo de retiros más reciente que la copia que vas a restaurar. Captura los retiros en el origen antes de restaurar, con un corte en el que no se acepten nuevas decisiones. Genera el CSV desde PostgreSQL mediante `COPY` y conserva sus bytes y SHA-256 en el inventario de recuperación.

@@ -98,17 +98,18 @@ def remove_inventory(connection: Connection, resource: str, item_id: UUID, versi
 
 
 def store_document(connection: Connection, values: dict) -> dict:
+    payload = {"key_id": "v1", **values}
     row = connection.execute(text("""
         INSERT INTO pentest_agent.authorization_document
-            (org_id, project_id, id, uploader_id, digest, nonce, ciphertext)
-        VALUES (:org, :project, :id, :actor, :digest, :nonce, :ciphertext)
+            (org_id, project_id, id, uploader_id, digest, nonce, ciphertext, key_id)
+        VALUES (:org, :project, :id, :actor, :digest, :nonce, :ciphertext, :key_id)
         RETURNING id, digest, created_at
-    """), values).mappings().one()
+    """), payload).mappings().one()
     return dict(row)
 
 
 def document(connection: Connection, document_id: UUID, *, content: bool = False) -> dict:
-    columns = "digest, nonce, ciphertext" if content else "digest"
+    columns = "digest, nonce, ciphertext, key_id" if content else "digest"
     row = connection.execute(text(f"SELECT {columns} FROM pentest_agent.authorization_document WHERE id = :id"),
                              {"id": document_id}).mappings().one_or_none()
     if row is None:

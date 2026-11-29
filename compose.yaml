@@ -84,10 +84,19 @@ services:
       retries: 15
   redis:
     image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
-    command: ["redis-server", "--appendonly", "yes"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - exec redis-server --appendonly yes --requirepass "$$(cat /run/pilot/password)"
+    depends_on:
+      secrets: { condition: service_completed_successfully }
     networks: [storage]
     volumes:
       - redis-data:/data
+      - type: volume
+        source: pilot-secrets
+        target: /run/pilot
+        read_only: true
+        volume: { subpath: redis }
   objects:
     image: chrislusf/seaweedfs:latest@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
     user: "10001:10001"

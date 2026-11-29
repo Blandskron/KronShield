@@ -24,6 +24,7 @@ authorization = typer.Typer(no_args_is_help=True)
 assessment = typer.Typer(no_args_is_help=True)
 plan = typer.Typer(no_args_is_help=True)
 lab = typer.Typer(no_args_is_help=True)
+privacy = typer.Typer(no_args_is_help=True)
 
 
 class APIError(Exception):
@@ -333,3 +334,26 @@ def seed(org_id: UUID = typer.Option(..., "--org-id"), project_id: UUID = typer.
                 if record is None:
                     raise
         _emit(record)
+
+
+
+@privacy.command("notice")
+def privacy_notice():
+    """Consulta el aviso de privacidad vigente (ISO/IEC 29184)."""
+    with client(authenticated=False) as http:
+        _emit(_request(http, "GET", "/privacy/notice"))
+
+
+@privacy.command("consents")
+def privacy_consents():
+    """Lista los registros de consentimiento del usuario autenticado."""
+    with client() as http:
+        _emit(_request(http, "GET", "/privacy/consents"))
+
+
+@privacy.command("export")
+def privacy_export():
+    """Exporta los datos personales del usuario autenticado en JSON (GDPR Art. 15/20)."""
+    with client() as http:
+        response = _request(http, "GET", "/privacy/me/export", raw=True)
+        sys.stdout.buffer.write(response.content)

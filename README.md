@@ -89,7 +89,7 @@ Si SQLite falla, el comando devuelve código 5 e indica la copia JSON conservada
 python main.py report generate --input ruta/al/resultado.json
 ```
 
-Con `--with-ai`, la CLI envía el tipo y detalle de los hallazgos a Groq para añadir un resumen. Revisa si esos campos contienen datos sensibles y configura `GROQ_API_KEY` en el entorno o en el archivo `.env` del directorio de configuración. El modelo se configura en la sección `llm` o mediante `GROQ_MODEL`.
+Con `--with-ai --confirm-external-ai` (o `PENTEST_AGENT_ALLOW_EXTERNAL_AI=1`), la CLI redacta automáticamente PII y secretos detectables en el tipo y detalle de los hallazgos (excluyendo `payload`) y los envía a Groq (EE. UU.) para añadir un resumen marcado conforme al EU AI Act Art. 50. Configura `GROQ_API_KEY` en el entorno o en el archivo `.env` del directorio de configuración. El modelo se configura en la sección `llm` o mediante `GROQ_MODEL`.
 
 ## Esquema PostgreSQL
 

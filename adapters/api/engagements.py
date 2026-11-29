@@ -237,7 +237,8 @@ def engagement_routes(auth: RequestAuth, store: PostgresAuthStore, cipher: Docum
             digest, nonce, ciphertext = cipher.encrypt(org_id, project_id, document_id, payload)
             return data.store_document(connection, {"org": org_id, "project": project_id, "id": document_id,
                                                     "actor": identity.user_id, "digest": digest,
-                                                    "nonce": nonce, "ciphertext": ciphertext})
+                                                    "nonce": nonce, "ciphertext": ciphertext,
+                                                    "key_id": cipher.active_key_id})
 
     @router.post(PROJECT + "/authorization-documents", status_code=201, response_model=Document,
                  openapi_extra={"requestBody": {"required": True, "content": {"application/pdf":
@@ -257,7 +258,8 @@ def engagement_routes(auth: RequestAuth, store: PostgresAuthStore, cipher: Docum
     def download_document(identity: Caller, org_id: UUID, project_id: UUID, document_id: UUID) -> Response:
         with store.project(identity.user_id, org_id, project_id, Action.READ) as (connection, _):
             row = data.document(connection, document_id, content=True)
-            payload = cipher.decrypt(org_id, project_id, document_id, row["digest"], row["nonce"], row["ciphertext"])
+            payload = cipher.decrypt(org_id, project_id, document_id, row["digest"], row["nonce"], row["ciphertext"],
+                                     key_id=row.get("key_id", "v1"))
         return Response(payload, media_type="application/pdf", headers={
             **AUTH_HEADERS, "Content-Disposition": f'attachment; filename="{document_id}.pdf"',
             "X-Content-Type-Options": "nosniff",

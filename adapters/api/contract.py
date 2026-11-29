@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
-SCHEMA_REVISION = "0016_sarif_evidence"
+SCHEMA_REVISION = "0023_security_audit_log"
 API_VERSION = "1.0.0"
 
 
@@ -44,6 +44,12 @@ class SessionInfo(Output):
     project_role: str | None = None
     permissions: list[str] | None = None
     platform_admin: bool
+
+
+class RevokeSessionsResult(Output):
+    user_id: UUID
+    revoked_web_sessions: int = Field(ge=0)
+    revoked_cli_tokens: int = Field(ge=0)
 
 
 T = TypeVar("T")

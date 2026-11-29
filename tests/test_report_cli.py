@@ -84,10 +84,34 @@ def test_invalid_report_json_fails_before_writing_or_contacting_ai(report_cli, m
     init.assert_not_called()
 
 
-def test_opt_in_groq_receives_only_type_and_detail_and_output_is_escaped(report_cli, monkeypatch):
+def test_opt_in_groq_blocks_without_explicit_confirmation(report_cli, monkeypatch):
+    monkeypatch.delenv("PENTEST_AGENT_ALLOW_EXTERNAL_AI", raising=False)
     audit = {
         "url": "https://scope.example/?token=fixture-secret",
         "findings": [{"type": "info", "detail": "Texto para resumen", "payload": "fixture-payload"}],
+    }
+    Path("capture.json").write_text(json.dumps(audit), encoding="utf8")
+    init = Mock(side_effect=AssertionError("Unexpected provider call"))
+    monkeypatch.setattr(client, "init", init)
+
+    result = report_cli("-i", "capture.json", "--with-ai")
+
+    assert result.exit_code == 2
+    assert "Transferencia externa bloqueada" in result.stderr
+    assert "--confirm-external-ai" in result.stderr
+    assert not Path("results").exists()
+    init.assert_not_called()
+
+
+def test_opt_in_groq_receives_only_redacted_type_and_detail_and_output_is_escaped(report_cli, monkeypatch):
+    monkeypatch.delenv("PENTEST_AGENT_ALLOW_EXTERNAL_AI", raising=False)
+    audit = {
+        "url": "https://scope.example/?token=fixture-secret",
+        "findings": [{
+            "type": "info",
+            "detail": "Texto para resumen de alice@example.invalid desde 10.0.0.4",
+            "payload": "fixture-payload",
+        }],
     }
     Path("capture.json").write_text(json.dumps(audit), encoding="utf8")
     init = Mock()
@@ -95,13 +119,21 @@ def test_opt_in_groq_receives_only_type_and_detail_and_output_is_escaped(report_
     monkeypatch.setattr(client, "init", init)
     monkeypatch.setattr(summarize, "generate_summary", summarize_report)
 
-    result = report_cli("-i", "capture.json", "--with-ai")
+    result = report_cli("-i", "capture.json", "--with-ai", "--confirm-external-ai")
 
     assert result.exit_code == 0, result.output
     init.assert_called_once_with()
-    summarize_report.assert_called_once_with({"findings": [{"type": "info", "detail": "Texto para resumen"}]})
+    summarize_report.assert_called_once_with({
+        "findings": [{
+            "type": "info",
+            "detail": "Texto para resumen de [REDACTED:EMAIL] desde [REDACTED:PRIVATE_IP]",
+        }]
+    })
     output, = Path("results").glob("*.html")
     report = output.read_text(encoding="utf8")
     assert "Resumen asistido por IA" in report
+    assert '<meta name="ai-generated" content="true">' in report
+    assert '<meta name="ai-provider" content="groq">' in report
+    assert "Aviso de transparencia IA (EU AI Act Art. 50)" in report
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in report
     assert "<script>" not in report

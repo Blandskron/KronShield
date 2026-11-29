@@ -7,12 +7,17 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from adapters.api.contract import SessionInfo
+from adapters.api.contract import RevokeSessionsResult, SessionInfo
+from adapters.api.engagement_models import Contract
 from application.access import AccessError, Action
 from application.authentication import Authentication, WebSession
 from infra.auth_store import PostgresAuthStore
 from infra.engagements import inventory_item, is_platform_admin, organization_role
 from infra.tenancy import tenant_transaction
+
+
+class RevokeSessionsInput(Contract):
+    user_id: UUID | None = None
 
 SESSION_COOKIE = "__Host-pentest-session"
 LOGIN_COOKIE = "__Host-pentest-login"
@@ -90,6 +95,17 @@ def auth_routes(access: RequestAuth, store: PostgresAuthStore) -> APIRouter:
         access.auth.logout(request.cookies[access.session_cookie])
         response = Response(status_code=204, headers=AUTH_HEADERS)
         response.delete_cookie(access.session_cookie, **access.cookie_options)
+        return response
+
+    @router.post("/auth/sessions/revoke-all", response_model=RevokeSessionsResult)
+    def revoke_all_sessions(request: Request, body: RevokeSessionsInput | None = None) -> JSONResponse:
+        identity = access.identity(request)
+        target_user_id = body.user_id if (body is not None and body.user_id is not None) else identity.user_id
+        counts = store.revoke_all_sessions(identity.user_id, target_user_id)
+        payload = {"user_id": str(target_user_id), **counts}
+        response = JSONResponse(payload, headers=AUTH_HEADERS)
+        if identity.session is not None and target_user_id == identity.user_id:
+            response.delete_cookie(access.session_cookie, **access.cookie_options)
         return response
 
     @router.get("/me", response_model=SessionInfo)

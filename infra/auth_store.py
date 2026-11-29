@@ -95,6 +95,27 @@ class PostgresAuthStore:
         with self.engine.begin() as connection:
             self._delete_session(connection, session_hash)
 
+    def revoke_all_sessions(self, actor_id: UUID, target_user_id: UUID) -> dict[str, int]:
+        with self.engine.begin() as connection:
+            _set_local(connection, "user_id", str(actor_id))
+            if actor_id != target_user_id:
+                is_admin = connection.scalar(
+                    text("SELECT true FROM pentest_agent.platform_admin WHERE user_id = :id"),
+                    {"id": actor_id},
+                )
+                if not is_admin:
+                    raise AccessError(403, "permission_denied")
+            _set_local(connection, "revoke_target_user_id", str(target_user_id))
+            web_count = connection.execute(
+                text("DELETE FROM pentest_agent.web_session WHERE user_id = :target"),
+                {"target": target_user_id},
+            ).rowcount
+            cli_count = connection.execute(
+                text("DELETE FROM pentest_agent.pilot_token WHERE user_id = :target"),
+                {"target": target_user_id},
+            ).rowcount
+        return {"revoked_web_sessions": int(web_count or 0), "revoked_cli_tokens": int(cli_count or 0)}
+
     @staticmethod
     def _delete_session(connection: Connection, session_hash: str) -> None:
         _set_local(connection, "session_hash", session_hash)
@@ -114,16 +135,21 @@ class PostgresAuthStore:
                 connection.execute(text("SELECT pg_advisory_xact_lock_shared(hashtextextended(:key, 0))"),
                                    {"key": f"analysis-membership/{org_id}/{user_id}"})
             row = connection.execute(text("""
-                SELECT om.role_id, pm.role_id, p.state
+                SELECT om.role_id, pm.role_id, p.state, i.processing_restricted, i.deleted_at
                 FROM pentest_agent.project AS p
                 JOIN pentest_agent.organization AS o ON o.id = p.org_id
                 JOIN pentest_agent.organization_membership AS om ON om.org_id = o.id AND om.user_id = :user
                 JOIN pentest_agent.project_membership AS pm
                   ON pm.org_id = p.org_id AND pm.project_id = p.id AND pm.user_id = :user
+                JOIN pentest_agent.identity AS i ON i.id = :user
                 WHERE p.org_id = :org AND p.id = :project AND o.state = 'active'
             """), {"org": org_id, "project": project_id, "user": user_id}).one_or_none()
             membership = (row[0], row[1]) if row else None
             decision = authorize_project(org_id, project_id, user_id, membership, action)
+            if row[4] is not None:
+                raise AccessError(403, "identity_erased")
+            if row[3] and action is not Action.READ:
+                raise AccessError(423, "processing_restricted")
             if row[2] == "archived" and action in {Action.MANAGE_TARGETS, Action.REQUEST_AUTHORIZATION}:
                 raise AccessError(409, "project_archived")
             yield connection, decision

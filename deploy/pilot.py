@@ -21,7 +21,7 @@ def secret(path: Path, contents: str, uid: int, gid: int) -> None:
 
 
 def seed() -> None:
-    for name, uid in (("app", APP_UID), ("db", 999), ("objects", APP_UID)):
+    for name, uid in (("app", APP_UID), ("db", 999), ("objects", APP_UID), ("redis", 999)):
         directory = ROOT / name
         directory.mkdir(exist_ok=True)
         os.chown(directory, uid, APP_UID)
@@ -32,6 +32,7 @@ def seed() -> None:
     secret(ROOT / "app/bootstrap", token_urlsafe(32), APP_UID, APP_UID)
     secret(ROOT / "app/document-key", b64encode(os.urandom(32)).decode(), APP_UID, APP_UID)
     secret(ROOT / "objects/password", token_urlsafe(32), APP_UID, APP_UID)
+    secret(ROOT / "redis/password", token_urlsafe(32), 999, APP_UID)
     object_directory = Path("/objects-data/filerldb2")
     object_directory.mkdir(exist_ok=True)
     for path in (Path("/cli-state"), Path("/objects-data"), object_directory):
@@ -102,8 +103,89 @@ def sweep_evidence() -> None:
     print(f"Proyecciones retiradas: {removed}")
 
 
+def sweep_all() -> None:
+    import json
+    import psycopg
+
+    with psycopg.connect(host="postgres", dbname="pentest", user="postgres", password=read("db/admin")) as connection:
+        summary = connection.execute("SELECT pentest_agent.sweep_all_retention()").fetchone()[0]
+    print(json.dumps(summary, sort_keys=True))
+
+
+def export_tombstones() -> None:
+    import csv
+    import psycopg
+
+    with psycopg.connect(host="postgres", dbname="pentest", user="postgres", password=read("db/admin")) as connection:
+        rows = connection.execute("""
+            SELECT user_id, pseudonym, reason_code, executed_at
+            FROM pentest_agent.dsar_tombstone
+            ORDER BY executed_at, user_id
+        """).fetchall()
+    writer = csv.writer(sys.stdout)
+    writer.writerow(["user_id", "pseudonym", "reason_code", "executed_at"])
+    for row in rows:
+        writer.writerow([str(row[0]), row[1], row[2], row[3].isoformat()])
+
+
+def export_incident_bundle(org_id: str) -> None:
+    from datetime import datetime, timezone
+    from hashlib import sha256
+    import json
+    from uuid import UUID
+    import psycopg
+
+    parsed_org = UUID(org_id)
+    with psycopg.connect(host="postgres", dbname="pentest", user="postgres", password=read("db/admin")) as connection:
+        events = connection.execute("""
+            SELECT id, seq, actor_id, event_type, resource_type, resource_id,
+                   request_id, metadata_json, prev_hash, event_hash, occurred_at
+            FROM pentest_agent.security_audit_event
+            WHERE org_id = %s
+            ORDER BY seq ASC
+        """, (parsed_org,)).fetchall()
+        stops = connection.execute("""
+            SELECT revision, enabled, actor_id, reason, created_at
+            FROM pentest_agent.organization_stop_event
+            WHERE org_id = %s
+            ORDER BY revision ASC
+        """, (parsed_org,)).fetchall()
+    payload = {
+        "schema_version": "kronshield-incident-bundle-v1",
+        "org_id": str(parsed_org),
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "audit_events": [
+            {
+                "id": str(r[0]), "seq": r[1], "actor_id": str(r[2]) if r[2] else None,
+                "event_type": r[3], "resource_type": r[4], "resource_id": r[5],
+                "request_id": str(r[6]) if r[6] else None, "metadata": r[7],
+                "prev_hash": r[8], "event_hash": r[9], "occurred_at": r[10].isoformat(),
+            }
+            for r in events
+        ],
+        "stop_events": [
+            {
+                "revision": r[0], "enabled": r[1], "actor_id": str(r[2]),
+                "reason": r[3], "created_at": r[4].isoformat(),
+            }
+            for r in stops
+        ],
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    payload["bundle_sha256"] = sha256(canonical).hexdigest()
+    print(json.dumps(payload, sort_keys=True, indent=2, ensure_ascii=False))
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "restore-document-key":
         restore_document_key(sys.stdin.read(129))
+    elif sys.argv[1] == "export-incident-bundle":
+        export_incident_bundle(sys.argv[2])
     else:
-        {"seed": seed, "migrate": migrate, "sweep-evidence": sweep_evidence}[sys.argv[1]]()
+        {
+            "seed": seed,
+            "migrate": migrate,
+            "sweep-evidence": sweep_evidence,
+            "sweep-all": sweep_all,
+            "export-tombstones": export_tombstones,
+        }[sys.argv[1]]()

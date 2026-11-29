@@ -19,6 +19,7 @@ app.add_typer(web.authorization, name="authorization")
 app.add_typer(web.assessment, name="assessment")
 app.add_typer(web.plan, name="plan")
 app.add_typer(web.lab, name="lab")
+app.add_typer(web.privacy, name="privacy")
 
 
 @app.callback()
