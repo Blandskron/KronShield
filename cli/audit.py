@@ -176,12 +176,16 @@ def purge_local(
         if not dry_run and older_than_days == 0:
             conn = sqlite3.connect(str(database))
             try:
-                for table in ("offline_findings", "offline_results", "findings"):
+                for table, delete_sql in (
+                    ("offline_findings", "DELETE FROM offline_findings"),
+                    ("offline_results", "DELETE FROM offline_results"),
+                    ("findings", "DELETE FROM findings"),
+                ):
                     exists = conn.execute(
                         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
                     ).fetchone()
                     if exists:
-                        conn.execute(f"DELETE FROM {table}")
+                        conn.execute(delete_sql)
                 conn.commit()
                 conn.execute("VACUUM")
             finally:

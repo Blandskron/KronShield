@@ -87,7 +87,7 @@ def configuration() -> Settings:
             document = file.read(_MAX_CONFIG_SIZE + 1)
         if len(document) > _MAX_CONFIG_SIZE:
             raise ValueError("YAML configuration exceeds its size limit")
-        settings = yaml.load(document, Loader=_SettingsLoader)
+        settings = yaml.load(document, Loader=_SettingsLoader)  # nosec B506 - _SettingsLoader subclasses yaml.SafeLoader
     except (UnicodeError, yaml.YAMLError):
         raise ValueError("Invalid YAML configuration") from None
     return Settings.model_validate({} if settings is None else settings)

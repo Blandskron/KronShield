@@ -15,7 +15,7 @@ def upgrade() -> None:
     op.execute(f"""
         ALTER TABLE {SCHEMA}.organization
         ADD COLUMN external_ai_policy jsonb NOT NULL
-        DEFAULT '{{"enabled":false,"allowed_providers":[]}}'::jsonb
+        DEFAULT '{{"enabled": false, "allowed_providers": []}}'::jsonb
         CHECK (
             jsonb_typeof(external_ai_policy) = 'object'
             AND jsonb_typeof(external_ai_policy->'enabled') = 'boolean'
