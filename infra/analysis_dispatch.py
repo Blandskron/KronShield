@@ -248,6 +248,8 @@ class PostgresDispatch:
                 raise AccessError(422, "analysis_event_review_deterministic")
             if assisted and tool is ToolId.COVERAGE_COMPARISON:
                 raise AccessError(422, "analysis_coverage_deterministic")
+            if assisted and tool is ToolId.CODE_REVIEW:
+                raise AccessError(422, "analysis_code_review_deterministic")
             if assisted and tool in available and not inference_available:
                 raise AccessError(503, "proposal_dependency_missing")
             try:

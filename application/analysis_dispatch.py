@@ -10,6 +10,11 @@ from pydantic import Field, ValidationError, field_validator, model_validator
 from application.access import AccessError
 from application.analyses import CoverageCheck, CoverageScenario, DEFAULT_EVENT_RULE, EventRuleId
 from application.evidence import ControlObservations, Digest, EventBatch, EvidenceModel, Revision, projection_bytes
+from application.sarif import SarifProjection
+from application.team_capabilities import (
+    CapturePair, CodeReviewDraft, RedExposureObservation, YELLOW_MAPPING_VERSION,
+    evaluate_red_capture, evaluate_yellow_sarif,
+)
 from domain.team_modes import CapabilityStep, TeamMode, TeamStep, ToolId
 
 
@@ -38,13 +43,17 @@ class LegacySummary(EvidenceModel):
 class OfflineInput(EvidenceModel):
     digest: Digest
     scope: ScopeReference
-    source: LegacySummary | ControlObservations | EventBatch
+    source: LegacySummary | ControlObservations | EventBatch | SarifProjection | CapturePair
 
     @field_validator("source", mode="before")
     @classmethod
     def parse_event_projection(cls, value):
         if isinstance(value, dict) and "events" in value:
             return EventBatch.model_validate_json(projection_bytes(value))
+        if isinstance(value, dict) and "provenance" in value and "locations" in value:
+            return SarifProjection.model_validate_json(projection_bytes(value))
+        if isinstance(value, dict) and "check" in value and "captured_at" in value:
+            return CapturePair.model_validate_json(projection_bytes(value))
         return value
 
 
@@ -72,6 +81,8 @@ class StepOutput(EvidenceModel):
     citations: Annotated[tuple[Digest, ...], Field(max_length=50)] = ()
     triage: EventTriage | None = None
     coverage: CoverageMatrix | None = None
+    code_review: CodeReviewDraft | None = None
+    exposure: Annotated[tuple[RedExposureObservation, ...], Field(max_length=50)] | None = None
 
     @model_validator(mode="after")
     def check_citations(self):
@@ -133,13 +144,67 @@ def require_coverage_scenario(snapshot: dict) -> CoverageScenario:
     return CoverageScenario.model_validate(snapshot["coverage_scenario"])
 
 
+def code_review(inputs: tuple[OfflineInput, ...]) -> StepOutput:
+    """Evaluate authorized SARIF projections against versioned ASVS 5.0.0 / SSDF 1.1 criteria (D07)."""
+    projections = [
+        (item.digest, item.source)
+        for item in inputs
+        if isinstance(item.source, SarifProjection) and item.source.target_id == item.scope.target_id
+    ]
+    if not projections:
+        return StepOutput(status="inconclusive", citations=())
+    projections.sort(key=lambda entry: entry[0])
+    drafts = [evaluate_yellow_sarif(proj, source_digest=digest) for digest, proj in projections]
+    citations = tuple(sorted(digest for digest, _ in projections))
+    items = tuple(sorted(
+        (item for draft in drafts for item in draft.items),
+        key=lambda item: (item.path, item.start_line or 0, item.rule_id),
+    ))
+    primary = drafts[0]
+    merged = CodeReviewDraft(
+        target_id=primary.target_id,
+        mapping_version=YELLOW_MAPPING_VERSION,
+        repository=primary.repository,
+        revision=primary.revision,
+        items=items,
+        citations=citations,
+    )
+    status: Literal["observed", "missing"] = "observed" if items else "missing"
+    return StepOutput(status=status, citations=citations, code_review=merged)
+
+
+def capture_review(inputs: tuple[OfflineInput, ...]) -> StepOutput:
+    """Evaluate authorized offline HTTP capture pairs with core.xss / core.sqli (D01-D02)."""
+    pairs = [
+        (item.digest, item.scope.target_id, item.source)
+        for item in inputs
+        if isinstance(item.source, CapturePair) and item.source.target_id == item.scope.target_id
+    ]
+    if not pairs:
+        return StepOutput(status="inconclusive", citations=())
+    pairs.sort(key=lambda entry: entry[0])
+    observations = tuple(
+        evaluate_red_capture(pair, expected_target_id=target_id, source_digest=digest)
+        for digest, target_id, pair in pairs
+    )
+    citations = tuple(sorted(digest for digest, _, _ in pairs))
+    has_signal = any(obs.status in {"observed", "suspected"} for obs in observations)
+    status: Literal["observed", "missing"] = "observed" if has_signal else "missing"
+    return StepOutput(status=status, citations=citations, exposure=observations)
+
+
 def check_capability_result(tool: ToolId, snapshot: dict, result: StepOutput, inputs: tuple[OfflineInput, ...]) -> None:
     if tool is ToolId.EVENT_REVIEW:
         expected = event_review(inputs, snapshot.get("event_rule", DEFAULT_EVENT_RULE))
     elif tool is ToolId.COVERAGE_COMPARISON:
         expected = coverage_review(inputs, require_coverage_scenario(snapshot))
+    elif tool is ToolId.CODE_REVIEW:
+        expected = code_review(inputs)
+    elif tool is ToolId.CAPTURE_REVIEW:
+        expected = capture_review(inputs)
     else:
-        if result.triage is not None or result.coverage is not None or result.status == "missing":
+        if (result.triage is not None or result.coverage is not None
+                or result.code_review is not None or result.exposure is not None or result.status == "missing"):
             raise ValueError("Result is not applicable to this capability")
         return
     if result != expected:

@@ -70,6 +70,16 @@
             "title": "Citations",
             "type": "array"
           },
+          "code_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CodeReviewDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "coverage": {
             "anyOf": [
               {
@@ -79,6 +89,20 @@
                 "type": "null"
               }
             ]
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RedExposureObservation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposure"
           },
           "id": {
             "pattern": "^[a-z][a-z0-9-]{0,63}[.](observation|draft)$",
@@ -1155,6 +1179,112 @@
         ],
         "title": "Classification",
         "type": "string"
+      },
+      "CodeReviewDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "citations": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CodeReviewItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "mapping_version": {
+            "title": "Mapping Version",
+            "type": "string"
+          },
+          "repository": {
+            "title": "Repository",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "mapping_version",
+          "repository",
+          "revision",
+          "items",
+          "citations"
+        ],
+        "title": "CodeReviewDraft",
+        "type": "object"
+      },
+      "CodeReviewItem": {
+        "additionalProperties": false,
+        "properties": {
+          "asvs_id": {
+            "title": "Asvs Id",
+            "type": "string"
+          },
+          "limitation": {
+            "title": "Limitation",
+            "type": "string"
+          },
+          "mapping_status": {
+            "enum": [
+              "mapped",
+              "unmapped"
+            ],
+            "title": "Mapping Status",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "review_criterion": {
+            "title": "Review Criterion",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "ssdf_id": {
+            "title": "Ssdf Id",
+            "type": "string"
+          },
+          "start_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Line"
+          }
+        },
+        "required": [
+          "rule_id",
+          "path",
+          "asvs_id",
+          "ssdf_id",
+          "mapping_status",
+          "review_criterion",
+          "limitation"
+        ],
+        "title": "CodeReviewItem",
+        "type": "object"
       },
       "ConsentInput": {
         "additionalProperties": false,
@@ -3504,6 +3634,75 @@
           }
         },
         "title": "ProjectPatch",
+        "type": "object"
+      },
+      "RedExposureObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline_present": {
+            "title": "Baseline Present",
+            "type": "boolean"
+          },
+          "check": {
+            "enum": [
+              "xss",
+              "sqli"
+            ],
+            "title": "Check",
+            "type": "string"
+          },
+          "citations": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "medium"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "observed",
+              "suspected",
+              "inconclusive",
+              "none"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "check",
+          "status",
+          "detail",
+          "baseline_present",
+          "citations"
+        ],
+        "title": "RedExposureObservation",
         "type": "object"
       },
       "ReviewInput": {

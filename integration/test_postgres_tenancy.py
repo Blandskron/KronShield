@@ -532,7 +532,9 @@ async def test_inventory_and_immutable_authorization_workflow(database, membersh
 
         catalog = (await call("GET", path + "/team-modes", "viewer", 200, org=org)).json()["items"]
         assert len(catalog) == 10
-        assert {item["manifest"]["id"] for item in catalog if item["eligible_for_analysis"]} == {"white", "blue", "purple"}
+        assert {item["manifest"]["id"] for item in catalog if item["eligible_for_analysis"]} == {
+            "white", "blue", "purple", "yellow",
+        }
         digests = {item["manifest"]["id"]: item["digest"] for item in catalog}
         selection = path + "/team-selection"
         empty = await call("GET", selection, "viewer", 200, org=org)

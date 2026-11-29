@@ -1190,7 +1190,10 @@ export interface components {
         AnalysisConclusion: {
             /** Citations */
             citations: string[];
+            code_review?: components["schemas"]["CodeReviewDraft"] | null;
             coverage?: components["schemas"]["CoverageMatrix"] | null;
+            /** Exposure */
+            exposure?: components["schemas"]["RedExposureObservation"][] | null;
             /** Id */
             id: string;
             observation: components["schemas"]["ControlObservation"] | null;
@@ -1632,6 +1635,46 @@ export interface components {
          * @enum {string}
          */
         Classification: "internal" | "restricted";
+        /** CodeReviewDraft */
+        CodeReviewDraft: {
+            /** Citations */
+            citations: string[];
+            /** Items */
+            items: components["schemas"]["CodeReviewItem"][];
+            /** Mapping Version */
+            mapping_version: string;
+            /** Repository */
+            repository: string;
+            /** Revision */
+            revision: string;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+        };
+        /** CodeReviewItem */
+        CodeReviewItem: {
+            /** Asvs Id */
+            asvs_id: string;
+            /** Limitation */
+            limitation: string;
+            /**
+             * Mapping Status
+             * @enum {string}
+             */
+            mapping_status: "mapped" | "unmapped";
+            /** Path */
+            path: string;
+            /** Review Criterion */
+            review_criterion: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Ssdf Id */
+            ssdf_id: string;
+            /** Start Line */
+            start_line?: number | null;
+        };
         /** ConsentInput */
         ConsentInput: {
             /** Notice Version */
@@ -2611,6 +2654,32 @@ export interface components {
             slug?: string | null;
             /** State */
             state?: ("active" | "archived") | null;
+        };
+        /** RedExposureObservation */
+        RedExposureObservation: {
+            /** Baseline Present */
+            baseline_present: boolean;
+            /**
+             * Check
+             * @enum {string}
+             */
+            check: "xss" | "sqli";
+            /** Citations */
+            citations: string[];
+            /** Confidence */
+            confidence?: ("low" | "medium") | null;
+            /** Detail */
+            detail: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "observed" | "suspected" | "inconclusive" | "none";
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
         };
         /** ReviewInput */
         ReviewInput: {

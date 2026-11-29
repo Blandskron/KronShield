@@ -322,6 +322,21 @@ def render_analysis_report(publication: dict) -> str:
                     ("Desde", row["window_start"]), ("Hasta", row["window_end"]),
                     ("SHA-256 de la evidencia", ", ".join(row["citations"]) or "Sin fuentes"),
                 )) + "</dl>")
+        if draft := item.get("code_review"):
+            body.append("<h4>Revisión de código (ASVS / SSDF)</h4><dl>" + fields((
+                ("Versión de mapeo", draft["mapping_version"]),
+                ("Repositorio", draft["repository"]),
+                ("Revisión", draft["revision"]),
+                ("Hallazgos evaluados", len(draft["items"])),
+            )) + "</dl>")
+            for entry in draft["items"]:
+                location = f"{entry['path']}:{entry['start_line']}" if entry.get("start_line") else entry["path"]
+                body.append(f"<h5>{escape(entry['rule_id'])} ({escape(location)})</h5><dl>" + fields((
+                    ("ASVS", entry["asvs_id"]), ("SSDF", entry["ssdf_id"]),
+                    ("Estado de mapeo", entry["mapping_status"]),
+                    ("Criterio", entry["review_criterion"]),
+                    ("Limitación", entry["limitation"]),
+                )) + "</dl>")
         if evidence and not matrix:
             body.append(f"<h4>Referencias de evidencia</h4><ul>{evidence}</ul>")
     return _document(publication["analysis_id"], "\n".join(body), heading="Informe de análisis offline",

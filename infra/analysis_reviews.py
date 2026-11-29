@@ -61,7 +61,7 @@ def _conclusions(snapshot: dict, outcomes: list[dict], contexts: dict) -> list[d
             raise AccessError(409, "analysis_reference_invalid")
         observation = {"id": f"{step}.observation", "status": result.status, "citations": sorted(result.citations),
                        "observation": None, "provenance": proof}
-        if tool in {ToolId.EVENT_REVIEW, ToolId.COVERAGE_COMPARISON}:
+        if tool in {ToolId.EVENT_REVIEW, ToolId.COVERAGE_COMPARISON, ToolId.CODE_REVIEW, ToolId.CAPTURE_REVIEW}:
             inputs = tuple(OfflineInput(digest=digest, scope=contexts[digest]["scope"], source=contexts[digest]["source"])
                            for digest in sorted(allowed))
             if receipt is not None:
@@ -76,6 +76,10 @@ def _conclusions(snapshot: dict, outcomes: list[dict], contexts: dict) -> list[d
             observation["triage"] = result.triage.model_dump(mode="json")
         if result.coverage is not None:
             observation["coverage"] = result.coverage.model_dump(mode="json")
+        if result.code_review is not None:
+            observation["code_review"] = result.code_review.model_dump(mode="json")
+        if result.exposure is not None:
+            observation["exposure"] = [entry.model_dump(mode="json") for entry in result.exposure]
         decisions.append(observation)
         if receipt and isinstance(receipt.proposal, DraftProposal):
             draft = receipt.proposal

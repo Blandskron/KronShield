@@ -7,8 +7,12 @@ import pytest
 
 from application.access import AccessError
 from application.analyses import AnalysisDraft, CoverageScenario
-from application.analysis_dispatch import OfflineInput, StepOutput, StepWork, coverage_review, dispatch_step, event_review, next_tool
+from application.analysis_dispatch import (
+    OfflineInput, StepOutput, StepWork, capture_review, check_capability_result,
+    code_review, coverage_review, dispatch_step, event_review, next_tool,
+)
 from domain.team_modes import TEAM_CATALOG, TeamId, ToolId
+from reports.report_html import render_analysis_report
 
 
 def test_frozen_rainbow_only_admits_the_next_step():
@@ -136,3 +140,122 @@ def test_coverage_matrix_excludes_gaps_and_unrelated_batches_from_the_denominato
     with pytest.raises(ValueError, match="Expected distinct rule and window combinations"):
         CoverageScenario(scenario_id=uuid4(), target_id=scope.target_id,
                          checks=(scenario.checks[0], scenario.checks[0].model_copy(update={"control_id": "duplicate"})))
+
+
+def test_code_review_maps_sarif_projections_deterministically(inputs):
+    scope = inputs[0].scope
+    provenance = {
+        "repository_uri": "https://git.example/org/app",
+        "revision_id": "a" * 40,
+        "producer": "semgrep",
+        "producer_version": "1.99.0",
+    }
+    sarif_a = OfflineInput(digest="b" * 64, scope=scope, source={
+        "target_id": str(scope.target_id),
+        "provenance": provenance,
+        "locations": [
+            {"rule_id": "python.lang.sqli.raw-query", "path": "app/db.py", "start_line": 42, "end_line": 42},
+            {"rule_id": "custom.local.lint", "path": "app/util.py", "start_line": 7, "end_line": 9},
+        ],
+    })
+    sarif_empty = OfflineInput(digest="c" * 64, scope=scope, source={
+        "target_id": str(scope.target_id),
+        "provenance": provenance,
+        "locations": [],
+    })
+
+    assert code_review(inputs).status == "inconclusive"
+    empty_out = code_review((sarif_empty,))
+    assert empty_out.status == "missing"
+    assert empty_out.citations == ("c" * 64,)
+    assert empty_out.code_review is not None and empty_out.code_review.items == ()
+
+    result = code_review((sarif_empty, sarif_a))
+    assert result == code_review((sarif_a, sarif_empty))
+    assert result.status == "observed"
+    assert result.citations == ("b" * 64, "c" * 64)
+    assert result.code_review is not None
+    assert [item.mapping_status for item in result.code_review.items] == ["mapped", "unmapped"]
+    assert result.code_review.items[0].asvs_id == "ASVS-5.0-V5.3.4"
+
+    check_capability_result(ToolId.CODE_REVIEW, {}, result, (sarif_a, sarif_empty))
+    with pytest.raises(ValueError, match="frozen inputs"):
+        check_capability_result(ToolId.CODE_REVIEW, {}, empty_out, (sarif_a, sarif_empty))
+
+
+def test_capture_review_evaluates_xss_and_sqli_offline(inputs):
+    scope = inputs[0].scope
+    xss_pair = OfflineInput(digest="b" * 64, scope=scope, source={
+        "target_id": str(scope.target_id),
+        "check": "xss",
+        "captured_at": "2026-01-01T14:00:00Z",
+        "content_type": "text/html",
+        "marker": "probe-marker-77",
+        "response_body": "<html><body>probe-marker-77</body></html>",
+        "baseline_body": "<html><body>clean</body></html>",
+    })
+    clean_sqli = OfflineInput(digest="c" * 64, scope=scope, source={
+        "target_id": str(scope.target_id),
+        "check": "sqli",
+        "captured_at": "2026-01-01T14:05:00Z",
+        "response_body": "<html>ok</html>",
+        "baseline_body": "<html>ok</html>",
+    })
+
+    assert capture_review(inputs).status == "inconclusive"
+    clean_out = capture_review((clean_sqli,))
+    assert clean_out.status == "missing"
+    assert clean_out.exposure is not None and clean_out.exposure[0].status == "none"
+
+    observed = capture_review((clean_sqli, xss_pair))
+    assert observed == capture_review((xss_pair, clean_sqli))
+    assert observed.status == "observed"
+    assert observed.citations == ("b" * 64, "c" * 64)
+    assert observed.exposure is not None and len(observed.exposure) == 2
+
+    check_capability_result(ToolId.CAPTURE_REVIEW, {}, observed, (xss_pair, clean_sqli))
+    with pytest.raises(ValueError, match="frozen inputs"):
+        check_capability_result(ToolId.CAPTURE_REVIEW, {}, clean_out, (xss_pair, clean_sqli))
+
+
+def test_render_analysis_report_includes_code_review_asvs_section(inputs):
+    scope = inputs[0].scope
+    sarif_input = OfflineInput(digest="b" * 64, scope=scope, source={
+        "target_id": str(scope.target_id),
+        "provenance": {
+            "repository_uri": "https://git.example/org/app",
+            "revision_id": "a" * 40,
+            "producer": "semgrep",
+            "producer_version": "1.99.0",
+        },
+        "locations": [{"rule_id": "python.lang.sqli.raw-query", "path": "app/db.py", "start_line": 42, "end_line": 42}],
+    })
+    out = code_review((sarif_input,))
+    html = render_analysis_report({
+        "analysis_id": str(uuid4()),
+        "plan_id": str(scope.plan_id),
+        "plan_hash": scope.plan_hash,
+        "snapshot_digest": "f" * 64,
+        "author_id": str(uuid4()),
+        "publisher_id": str(uuid4()),
+        "published_at": "2026-01-01T15:00:00Z",
+        "mode_id": "yellow",
+        "mode_version": 1,
+        "selection_version": 1,
+        "template_version": "offline-analysis-html-v1",
+        "rejected": 0,
+        "approved": [{
+            "id": "code-review.observation",
+            "status": out.status,
+            "citations": list(out.citations),
+            "observation": None,
+            "code_review": out.code_review.model_dump(mode="json"),
+            "provenance": {"tool": "code-review", "mode_id": "yellow", "mode_version": 1},
+            "reviewer_id": str(uuid4()),
+            "reason": "Aprobado por revisión humana",
+            "decided_at": "2026-01-01T14:55:00Z",
+        }],
+    })
+    assert "Revisión de código (ASVS / SSDF)" in html
+    assert "ASVS-5.0-V5.3.4" in html
+    assert "app/db.py:42" in html

@@ -14,8 +14,10 @@ from adapters.api.evidence import IdempotencyKey, required_idempotency_key
 from application.access import Action
 from application.analyses import AnalysisDraft
 from application.analysis_dispatch import (
-    CoverageMatrix, EventTriage, OfflineInput, StepOutput, StepWork, coverage_review, dispatch_step, event_review,
+    CoverageMatrix, EventTriage, OfflineInput, StepOutput, StepWork,
+    capture_review, code_review, coverage_review, dispatch_step, event_review,
 )
+from application.team_capabilities import CodeReviewDraft, RedExposureObservation
 from application.analysis_proposals import ModelVersion, ProposalProvider, generate_proposal
 from application.documents import DocumentCipher
 from application.evidence import ControlObservation, Digest, EvidenceModel, Revision
@@ -44,6 +46,8 @@ DETERMINISTIC = {
     ToolId.SCOPE_RECORD_REVIEW: lambda work: review_scope(work.inputs),
     ToolId.EVENT_REVIEW: lambda work: event_review(work.inputs),
     ToolId.COVERAGE_COMPARISON: review_coverage,
+    ToolId.CODE_REVIEW: lambda work: code_review(work.inputs),
+    ToolId.CAPTURE_REVIEW: lambda work: capture_review(work.inputs),
 }
 
 
@@ -118,6 +122,8 @@ class AnalysisConclusion(Output):
     observation: ControlObservation | None
     triage: EventTriage | None = None
     coverage: CoverageMatrix | None = None
+    code_review: CodeReviewDraft | None = None
+    exposure: list[RedExposureObservation] | None = None
     provenance: AnalysisProvenance
 
 
