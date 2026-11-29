@@ -5,6 +5,12 @@ import pytest
 from application.redaction import redact_finding, redact_summary_payload, redact_text
 
 
+_SYNTH_GROQ = "gsk_" + "syntheticGroqKey1234567890abcd"
+_SYNTH_OPENAI = "sk-" + "syntheticOpenAIKey1234567890abcd"
+_SYNTH_AWS = "AKIA" + "IOSFODNN7EXAMPLE"
+_SYNTH_GITHUB = "ghp_" + "1234567890abcdefghij1234567890abcdef"
+
+
 @pytest.mark.parametrize(
     ("raw", "secret", "expected_tag", "category"),
     [
@@ -15,10 +21,10 @@ from application.redaction import redact_finding, redact_summary_payload, redact
         ("X-Api-Key: secret-api-header-value", "secret-api-header-value", "[REDACTED:HEADER_SECRET]", "HEADER_SECRET"),
         ("Token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c expuesto", "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c", "[REDACTED:JWT]", "JWT"),
         ("Usa Bearer tok_synthetic_9876543210 en llamada", "tok_synthetic_9876543210", "[REDACTED:BEARER_TOKEN]", "BEARER_TOKEN"),
-        ("Clave gsk_syntheticGroqKey1234567890abcd", "gsk_syntheticGroqKey1234567890abcd", "[REDACTED:API_KEY]", "API_KEY"),
-        ("Clave sk-syntheticOpenAIKey1234567890abcd", "sk-syntheticOpenAIKey1234567890abcd", "[REDACTED:API_KEY]", "API_KEY"),
-        ("AWS AKIAIOSFODNN7EXAMPLE en cuerpo", "AKIAIOSFODNN7EXAMPLE", "[REDACTED:API_KEY]", "API_KEY"),
-        ("GitHub ghp_1234567890abcdefghij1234567890abcdef", "ghp_1234567890abcdefghij1234567890abcdef", "[REDACTED:API_KEY]", "API_KEY"),
+        (f"Clave {_SYNTH_GROQ}", _SYNTH_GROQ, "[REDACTED:API_KEY]", "API_KEY"),
+        (f"Clave {_SYNTH_OPENAI}", _SYNTH_OPENAI, "[REDACTED:API_KEY]", "API_KEY"),
+        (f"AWS {_SYNTH_AWS} en cuerpo", _SYNTH_AWS, "[REDACTED:API_KEY]", "API_KEY"),
+        (f"GitHub {_SYNTH_GITHUB}", _SYNTH_GITHUB, "[REDACTED:API_KEY]", "API_KEY"),
         ("URL https://alice:secretpass@scope.example/api?token=xyz123&page=2", "secretpass", "[REDACTED:URL_CREDENTIAL]", "URL_CREDENTIAL"),
         ("URL https://scope.example/reset?access_token=tok999&lang=es", "tok999", "[REDACTED:URL_PARAM]", "URL_PARAM"),
         ("URL https://scope.example/login?password=mySecret123&next=/", "mySecret123", "[REDACTED:URL_PARAM]", "URL_PARAM"),

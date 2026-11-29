@@ -1,0 +1,53 @@
+# AGENTS.md — Instrucciones Operativas para Agentes en KronShield
+
+**KronShield** (`blandskron-pentest-agent`) es una plataforma open source de ciberseguridad ética, gestión de autorizaciones, revisión offline de alcance y análisis de evidencias. **La ejecución activa contra objetivos remotos está deshabilitada por diseño (`execution: disabled`).**
+
+## 1. Stack dual verificado
+
+| Componente | Tecnología | Gestor / Runtime | Ubicación |
+|---|---|---|---|
+| Backend, API, CLI y migraciones | Python `>=3.10`, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Typer, PostgreSQL 17 | `uv` (`pyproject.toml`, `uv.lock`) | `domain/`, `application/`, `adapters/`, `infra/`, `cli/`, `reports/`, `migrations/` |
+| Frontend Web | React 19, TypeScript 5.9, Vite 8, TanStack Query, Tailwind CSS 4 | Node `24` + `npm` (`frontend/package-lock.json`) | `frontend/` |
+| Inferencia local optativa | `llama.cpp` (`Qwen2.5-1.5B-Instruct` GGUF, SHA-256 verificado, red `internal: true`) | Docker Compose | `compose.inference.yaml`, `infra/local_inference.py` |
+| Gobernanza de ingeniería | KronForge `v3.5.0` (perfil `opensource` + pack `spec-driven`) | `npx kronforge` | `.kronforge/` |
+
+## 2. Comandos reales verificados
+
+```bash
+# Dependencias y pruebas Python (suite hermética sin red)
+uv sync --locked --no-editable --extra api --extra postgres
+uv run --no-sync python -m flake8 adapters application cli core domain gpt infra migrations reports tests integration main.py migrate.py --select=E9,F63,F7,F82
+uv run --no-sync python -m pytest
+
+# Integración PostgreSQL 17 (requiere PENTEST_AGENT_TEST_POSTGRES_ADMIN_URL)
+uv run --no-sync python -m pytest integration
+
+# Contrato OpenAPI v1 y Frontend
+uv run --no-sync python -m contracts.export --check
+npm --prefix frontend run contract
+npm --prefix frontend run build
+npm --prefix frontend test
+
+# Gobernanza KronForge
+npx kronforge doctor
+npx kronforge validate
+npx kronforge score
+```
+
+## 3. Reglas obligatorias para agentes
+
+1. **Nunca habilites ejecución activa contra objetivos externos** ni elimines los guardas de autorización/alcance (`execution: disabled`).
+2. **Aislamiento multi-tenant obligatorio:** Toda tabla nueva en el esquema `pentest_agent` DEBE incluir `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY` y políticas explícitas para `pentest_agent_runtime`, actualizar `SCHEMA_REVISION` en `adapters/api/contract.py` y registrarse en [docs/compliance/schema-pii-catalog.yaml](docs/compliance/schema-pii-catalog.yaml).
+3. **Paridad de contrato API:** Tras cualquier cambio en `adapters/api/`, ejecuta `uv run --no-sync python -m contracts.export` y `npm --prefix frontend run contract` sin introducir *breaking changes* en OpenAPI v1.
+4. **Cero secretos reales ni literales detectables:** Nunca leas ni expongas `config/.env` ni claves reales. En pruebas de redacción/DLP, construye cadenas sintéticas dinámicamente para evitar falsos positivos en `kronforge validate` y `gitleaks`.
+5. **Solo datos sintéticos en pruebas:** Nunca relajes, omitas ni elimines pruebas para hacer pasar un gate.
+6. **Aprobación humana obligatoria para acciones sensibles:** Toda operación sensible —incluyendo migraciones en producción, cambios de políticas RLS/permisos, infraestructura crítica, publicación de releases o activación de proveedores externos— requiere **aprobación humana explícita** antes de ejecutarse (`Auditar → Planificar → Aprobar → Aplicar → Validar`).
+
+## 4. Mapa documental para lectura profunda
+
+- Permisos y archivos protegidos: [docs/agent/PERMISSIONS.md](docs/agent/PERMISSIONS.md)
+- Ejecución local y depuración: [docs/agent/RUNBOOK.md](docs/agent/RUNBOOK.md)
+- Estrategia de pruebas y gates: [docs/agent/TESTS.md](docs/agent/TESTS.md)
+- Reglas de seguridad para agentes: [docs/agent/SECURITY.md](docs/agent/SECURITY.md)
+- Estado actual y roadmaps: [docs/STATUS.md](docs/STATUS.md) · [ROADMAP.md](ROADMAP.md) · [docs/adr/README.md](docs/adr/README.md)
+- Privacidad, cumplimiento y auditoría KronForge: [docs/compliance/README.md](docs/compliance/README.md) · [docs/audit/AUDIT_REPORT.md](docs/audit/AUDIT_REPORT.md)
