@@ -18,6 +18,8 @@ const stepLabels: Record<string, string> = {
   "scope-record-review": "Revisión de registros de alcance",
   "event-review": "Triaje de eventos",
   "coverage-comparison": "Cobertura de detección",
+  "code-review": "Revisión de código (ASVS / SSDF)",
+  "capture-review": "Revisión de capturas HTTP",
 };
 const stepLabel = (id: string) => stepLabels[id] ?? id;
 
@@ -117,7 +119,8 @@ function AnalysisRun({ ctx, id, permissionId, frozen }: { ctx: ViewContext; id: 
     <Button onClick={() => { void run.refetch(); }}>Actualizar análisis</Button></Card>;
   if (!detail) return <p role="status">Cargando análisis…</p>;
   const runnable = !frozen && (detail.state === "draft" || detail.state === "ready") && detail.next_step;
-  const deterministicOnly = detail.mode_id === "purple" || detail.next_step === "event-review";
+  const deterministicOnly = detail.mode_id === "purple" || detail.mode_id === "yellow"
+    || detail.next_step === "event-review" || detail.next_step === "code-review";
   const allowInference = !deterministicOnly && !permission.isError && permission.data?.spec.allow_local_inference &&
     permission.data.spec.plan_id === detail.plan_id && permission.data.spec.plan_hash === detail.plan_hash &&
     permission.data.status === "approved" && Date.parse(permission.data.spec.valid_until) > Date.now() &&
@@ -204,12 +207,17 @@ function AnalysisReview({ ctx, id }: { ctx: ViewContext; id: string }) {
       const decision = data.decisions.find((item) => item.conclusion_id === conclusion.id);
       const triage = conclusion.triage;
       const coverage = conclusion.coverage;
+      const codeReview = conclusion.code_review;
+      const exposure = conclusion.exposure;
       return <Card className="form-card plan-result" key={conclusion.id}>
-        <h2>{coverage ? "Cobertura de detección" : triage ? "Triaje de eventos"
+        <h2>{coverage ? "Cobertura de detección" : codeReview ? "Revisión de código (ASVS / SSDF)"
+          : exposure ? "Observaciones de exposición (capturas HTTP)" : triage ? "Triaje de eventos"
           : conclusion.observation ? "Control · " + conclusion.observation.control : "Observación del alcance"}</h2>
         {!coverage && <p>{triage && conclusion.status === "inconclusive" ? "Sin datos de la fuente requerida" : resultNames[conclusion.status]}
           {!triage && " · " + stepLabel(conclusion.provenance.tool)}</p>}
         {coverage && <CoverageTable matrix={coverage} />}
+        {codeReview && <CodeReviewTable draft={codeReview} />}
+        {exposure && exposure.length > 0 && <ExposureTable items={exposure} />}
         {triage && <dl>
           <dt>Regla</dt><dd><code>{triage.rule_id}</code></dd>
           <dt>Lotes evaluados</dt><dd>{triage.batches_evaluated}</dd>
@@ -255,6 +263,46 @@ function CoverageTable({ matrix }: { matrix: Models["CoverageMatrix"] }) {
       </table>
     </div>
   </>;
+}
+
+function CodeReviewTable({ draft }: { draft: Models["CodeReviewDraft"] }) {
+  const mappedCount = draft.items.filter((item) => item.mapping_status === "mapped").length;
+  return <>
+    <p>Catálogo <code>{draft.mapping_version}</code> · Repositorio <code>{draft.repository}</code> · Revisión <code>{draft.revision.slice(0, 12)}</code></p>
+    <p>{mappedCount} de {draft.items.length} ubicaciones SARIF mapeadas a OWASP ASVS / NIST SSDF.</p>
+    {draft.items.length > 0 ? <div className="table-wrap" role="region" tabIndex={0} aria-label="Revisión de código ASVS y SSDF">
+      <table>
+        <thead><tr>{["Regla y ubicación", "ASVS", "SSDF", "Estado", "Criterio de revisión"].map((label) =>
+          <th key={label} scope="col">{label}</th>)}</tr></thead>
+        <tbody>{draft.items.map((item, idx) => <tr key={`${item.rule_id}-${item.path}-${item.start_line ?? idx}`}>
+          <th scope="row"><code>{item.rule_id}</code><br /><code>{item.path}{item.start_line ? `:${item.start_line}` : ""}</code></th>
+          <td><code>{item.asvs_id}</code></td>
+          <td><code>{item.ssdf_id}</code></td>
+          <td>{item.mapping_status === "mapped" ? "Mapeado" : "Sin mapeo"}</td>
+          <td>{item.review_criterion}</td>
+        </tr>)}</tbody>
+      </table>
+    </div> : <p>No se registraron ubicaciones SARIF en las fuentes autorizadas.</p>}
+  </>;
+}
+
+function ExposureTable({ items }: { items: Models["RedExposureObservation"][] }) {
+  const labels: Record<Models["RedExposureObservation"]["status"], string> = {
+    observed: "Observado", suspected: "Sospechado", inconclusive: "Inconcluso", none: "Sin señal",
+  };
+  return <div className="table-wrap" role="region" tabIndex={0} aria-label="Observaciones de capturas HTTP">
+    <table>
+      <thead><tr>{["Prueba", "Estado", "Confianza", "Línea base", "Detalle"].map((label) =>
+        <th key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{items.map((item, idx) => <tr key={`${item.check}-${item.citations[0] ?? idx}`}>
+        <th scope="row"><code>{item.check.toUpperCase()}</code></th>
+        <td>{labels[item.status]}</td>
+        <td>{item.confidence ?? "—"}</td>
+        <td>{item.baseline_present ? "Presente" : "Ausente"}</td>
+        <td>{item.detail}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>;
 }
 
 function DownloadReport({ ctx, id }: { ctx: ViewContext; id: string }) {
