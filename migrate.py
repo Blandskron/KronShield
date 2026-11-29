@@ -1,5 +1,5 @@
 from infra.db import Base, engine
-from infra.models import FindingORM
+from infra.models import FindingORM  # noqa: F401 - registers ORM metadata before create_all
 
 # -----------------------------------------------------------------------------
 # Initializes the database schema by creating all declared tables.

@@ -29,7 +29,7 @@ jobs:
       - name: Install locked dependencies and CLI
         run: uv sync --locked --no-editable --extra api
       - name: Lint
-        run: uv run --no-sync flake8 adapters application cli core domain gpt infra migrations reports tests integration main.py migrate.py --select=E9,F63,F7,F82
+        run: uv run --no-sync flake8 adapters application cli core domain gpt infra migrations reports tests integration main.py migrate.py --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
       - name: Test
         run: uv run --no-sync python -m pytest
       - name: Smoke-test installed CLI from another directory

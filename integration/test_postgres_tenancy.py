@@ -1609,3 +1609,15 @@ async def check_scope_reviews(call, admin, org, project, path, target, authoriza
     current_path = plans + f"/{refreshed['id']}"
     await call("POST", current_path + "/verify", "viewer", 200, org=org, json={"hash": refreshed["hash"]})
     return current_path
+
+
+def test_pii_catalog_and_rls_enforcement(database):
+    """Execute PRIV-001 and PRIV-029 live against the freshly migrated pentest_agent schema."""
+    from integration.test_pii_catalog import (
+        verify_all_pentest_agent_tables_enforce_rls,
+        verify_postgres_schema_matches_pii_catalog,
+    )
+
+    admin, _ = database
+    assert verify_postgres_schema_matches_pii_catalog(admin) is True
+    assert verify_all_pentest_agent_tables_enforce_rls(admin) is True
