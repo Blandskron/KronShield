@@ -46,7 +46,26 @@ def upgrade() -> None:
         CREATE POLICY audit_append_only ON {SCHEMA}.security_audit_event FOR INSERT TO {ROLE}
         WITH CHECK (org_id = {ORG} AND (actor_id IS NULL OR actor_id = {ACTOR}))
     """)
+    op.execute(f"""
+        CREATE POLICY audit_chain_head_lookup ON {SCHEMA}.security_audit_event FOR SELECT TO CURRENT_USER
+        USING (org_id = {ORG})
+    """)
+    op.execute(f"""
+        CREATE FUNCTION {SCHEMA}.next_audit_chain_head(target_org uuid)
+        RETURNS TABLE (next_seq bigint, prev_hash text)
+        LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+            SELECT COALESCE((SELECT seq + 1 FROM {SCHEMA}.security_audit_event
+                             WHERE org_id = target_org AND target_org = {ORG}
+                             ORDER BY seq DESC LIMIT 1), 1::bigint),
+                   COALESCE((SELECT event_hash FROM {SCHEMA}.security_audit_event
+                             WHERE org_id = target_org AND target_org = {ORG}
+                             ORDER BY seq DESC LIMIT 1), repeat('0', 64))
+        $$
+    """)
+    op.execute(f"REVOKE ALL ON FUNCTION {SCHEMA}.next_audit_chain_head(uuid) FROM PUBLIC")
+    op.execute(f"GRANT EXECUTE ON FUNCTION {SCHEMA}.next_audit_chain_head(uuid) TO {ROLE}")
 
 
 def downgrade() -> None:
+    op.execute(f"DROP FUNCTION {SCHEMA}.next_audit_chain_head(uuid)")
     op.drop_table("security_audit_event", schema=SCHEMA)

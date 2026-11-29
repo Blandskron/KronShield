@@ -32,11 +32,6 @@ def upgrade() -> None:
             summary_json jsonb NOT NULL CHECK (jsonb_typeof(summary_json) = 'object')
         )
     """)
-    op.execute(f"ALTER TABLE {SCHEMA}.privacy_notice_version ENABLE ROW LEVEL SECURITY")
-    op.execute(f"ALTER TABLE {SCHEMA}.privacy_notice_version FORCE ROW LEVEL SECURITY")
-    op.execute(f"GRANT SELECT ON {SCHEMA}.privacy_notice_version TO {ROLE}")
-    op.execute(f"CREATE POLICY notice_public_read ON {SCHEMA}.privacy_notice_version FOR SELECT TO {ROLE} USING (true)")
-
     digest = notice_content_sha256(DEFAULT_PRIVACY_NOTICE_SUMMARY)
     summary_literal = json.dumps(DEFAULT_PRIVACY_NOTICE_SUMMARY, ensure_ascii=False).replace("'", "''")
     op.execute(f"""
@@ -44,6 +39,11 @@ def upgrade() -> None:
         VALUES ('{DEFAULT_PRIVACY_NOTICE_VERSION}', '{DEFAULT_PRIVACY_NOTICE_LOCALE}', '{digest}',
                 '{DEFAULT_PRIVACY_NOTICE_EFFECTIVE_FROM}', '{summary_literal}'::jsonb)
     """)
+
+    op.execute(f"ALTER TABLE {SCHEMA}.privacy_notice_version ENABLE ROW LEVEL SECURITY")
+    op.execute(f"ALTER TABLE {SCHEMA}.privacy_notice_version FORCE ROW LEVEL SECURITY")
+    op.execute(f"GRANT SELECT ON {SCHEMA}.privacy_notice_version TO {ROLE}")
+    op.execute(f"CREATE POLICY notice_public_read ON {SCHEMA}.privacy_notice_version FOR SELECT TO {ROLE} USING (true)")
 
     op.execute(f"""
         CREATE TABLE {SCHEMA}.consent_record (

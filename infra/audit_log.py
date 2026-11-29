@@ -90,12 +90,12 @@ def record_audit_event(
         text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
         {"key": f"security-audit/{org_id}"},
     )
-    last = connection.execute(text("""
-        SELECT seq, event_hash FROM pentest_agent.security_audit_event
-        WHERE org_id = :org ORDER BY seq DESC LIMIT 1
-    """), {"org": org_id}).mappings().one_or_none()
-    seq = (int(last["seq"]) + 1) if last else 1
-    prev_hash = last["event_hash"] if last else GENESIS_HASH
+    head = connection.execute(
+        text("SELECT next_seq, prev_hash FROM pentest_agent.next_audit_chain_head(:org)"),
+        {"org": org_id},
+    ).mappings().one()
+    seq = int(head["next_seq"])
+    prev_hash = str(head["prev_hash"])
     now = datetime.now(timezone.utc)
     redacted_meta = _redact_metadata(metadata or {})
     event_id = uuid4()
