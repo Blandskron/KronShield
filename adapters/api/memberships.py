@@ -10,6 +10,7 @@ from adapters.api.auth import RequestAuth, RequestIdentity
 from adapters.api.contract import Output
 from adapters.api.engagement_models import Contract
 from application.access import AccessError
+from infra import audit_log
 from infra.auth_store import PostgresAuthStore
 from infra.engagements import inventory_item, organization_role
 from infra.tenancy import tenant_transaction
@@ -60,6 +61,15 @@ def membership_routes(auth: RequestAuth, store: PostgresAuthStore) -> APIRouter:
                     """), args).rowcount
                     if not deleted:
                         raise AccessError(404, "membership_not_found")
+                    audit_log.record_audit_event(
+                        connection,
+                        org_id=org,
+                        actor_id=identity.user_id,
+                        event_type="membership.removed",
+                        resource_type=table,
+                        resource_id=str(user),
+                        metadata={"project_id": str(project) if project else None},
+                    )
                     return None
                 choices = {"viewer", "operator", "approver", "project_admin"} if project else {"member", "org_admin"}
                 if change.role_id not in choices:
@@ -70,6 +80,15 @@ def membership_routes(auth: RequestAuth, store: PostgresAuthStore) -> APIRouter:
                     INSERT INTO pentest_agent.{table} ({fields}, role_id) VALUES ({values}, :role)
                     ON CONFLICT ({fields}) DO UPDATE SET role_id = EXCLUDED.role_id
                 """), {**args, "role": change.role_id})
+                audit_log.record_audit_event(
+                    connection,
+                    org_id=org,
+                    actor_id=identity.user_id,
+                    event_type="membership.updated",
+                    resource_type=table,
+                    resource_id=str(user),
+                    metadata={"role_id": change.role_id, "project_id": str(project) if project else None},
+                )
                 return {"user_id": user, "role_id": change.role_id}
 
             rows = connection.execute(text(f"""

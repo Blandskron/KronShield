@@ -1,3 +1,5 @@
+# Authoritative dependency lock: pyproject.toml + uv.lock (use `uv sync --locked`).
+# This minimal list is kept only for legacy CLI-only pip compatibility.
 typer>=0.12
 PyYAML>=6.0
 groq>=1.7

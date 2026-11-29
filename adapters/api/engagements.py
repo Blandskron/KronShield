@@ -17,6 +17,7 @@ from adapters.api.engagement_models import (
 )
 from application.access import AccessError, Action
 from application.documents import MAX_DOCUMENT_SIZE, DocumentCipher
+from infra import audit_log
 from infra import engagements as data
 from infra.auth_store import PostgresAuthStore
 from infra.tenancy import tenant_transaction
@@ -105,6 +106,15 @@ def engagement_routes(auth: RequestAuth, store: PostgresAuthStore, cipher: Docum
         with organization(identity, org_id, admin=True) as (connection, _):
             status = data.update_organization_stop(connection, _version(if_match, allow_initial=True),
                                                      body.enabled, body.reason)
+            audit_log.record_audit_event(
+                connection,
+                org_id=org_id,
+                actor_id=identity.user_id,
+                event_type="organization.stop_updated",
+                resource_type="organization",
+                resource_id=str(org_id),
+                metadata={"enabled": body.enabled, "revision": status["revision"]},
+            )
             response.headers["ETag"] = f'"{status["revision"]}"'
             return status
 
@@ -260,6 +270,15 @@ def engagement_routes(auth: RequestAuth, store: PostgresAuthStore, cipher: Docum
             row = data.document(connection, document_id, content=True)
             payload = cipher.decrypt(org_id, project_id, document_id, row["digest"], row["nonce"], row["ciphertext"],
                                      key_id=row.get("key_id", "v1"))
+            audit_log.record_audit_event(
+                connection,
+                org_id=org_id,
+                actor_id=identity.user_id,
+                event_type="authorization_document.downloaded",
+                resource_type="authorization_document",
+                resource_id=str(document_id),
+                metadata={"project_id": str(project_id)},
+            )
         return Response(payload, media_type="application/pdf", headers={
             **AUTH_HEADERS, "Content-Disposition": f'attachment; filename="{document_id}.pdf"',
             "X-Content-Type-Options": "nosniff",
