@@ -16,7 +16,7 @@
 ```bash
 # Dependencias y pruebas Python (suite hermética sin red)
 uv sync --locked --no-editable --extra api --extra postgres
-uv run --no-sync python -m flake8 adapters application cli core domain gpt infra migrations reports tests integration main.py migrate.py --select=E9,F63,F7,F82
+uv run --no-sync python -m flake8 adapters application cli core domain gpt infra migrations reports tests integration main.py migrate.py --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
 uv run --no-sync python -m pytest
 
 # Integración PostgreSQL 17 (requiere PENTEST_AGENT_TEST_POSTGRES_ADMIN_URL)
@@ -51,3 +51,16 @@ npx kronforge score
 - Reglas de seguridad para agentes: [docs/agent/SECURITY.md](docs/agent/SECURITY.md)
 - Estado actual y roadmaps: [docs/STATUS.md](docs/STATUS.md) · [ROADMAP.md](ROADMAP.md) · [docs/adr/README.md](docs/adr/README.md)
 - Privacidad, cumplimiento y auditoría KronForge: [docs/compliance/README.md](docs/compliance/README.md) · [docs/audit/AUDIT_REPORT.md](docs/audit/AUDIT_REPORT.md)
+- Estándar Git Flow y adopción: [docs/engineering/git-flow.md](docs/engineering/git-flow.md) · [docs/engineering/skills-manifest.json](docs/engineering/skills-manifest.json) · [docs/engineering/adoption-report.md](docs/engineering/adoption-report.md)
+
+## 5. Gobernanza Git Flow (`BLK-ENG-001` v1.0 — Perfil A)
+
+- **Topología obligatoria:** `main` es la única rama permanente (sin `develop`). Todo cambio nace en una rama temporal (`feature/`, `fix/`, `hotfix/`, `docs/`, `refactor/`, `test/`, `chore/`, `ci/`, `perf/`, `security/`, `spike/`) y se integra mediante Pull Request con Squash merge y CI verde.
+- **Enrutamiento persistente de skills (`.agents/skills/`):**
+  - Al iniciar tarea o cambiar política: leer `.agents/skills/blandskron-git-governance/SKILL.md`.
+  - Antes de editar archivos: leer `.agents/skills/blandskron-git-workflow/SKILL.md` y `.agents/skills/blandskron-git-branching/SKILL.md`.
+  - Antes de commit o squash: leer `.agents/skills/blandskron-git-commits/SKILL.md`.
+  - Antes de integrar PR: leer `.agents/skills/blandskron-git-quality-gates/SKILL.md` y `.agents/skills/blandskron-git-pull-request/SKILL.md`.
+  - Después del merge y en revisión semanal: leer `.agents/skills/blandskron-git-hygiene/SKILL.md`.
+  - Al cierre de ciclo o auditoría: leer `.agents/skills/blandskron-git-audit/SKILL.md`.
+  - Por evento (bootstrap, release, hotfix, rollback): usar las skills homónimas en `.agents/skills/blandskron-git-*/SKILL.md`.

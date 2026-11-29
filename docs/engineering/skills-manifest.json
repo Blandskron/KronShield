@@ -1,0 +1,72 @@
+{
+  "standard": "BLK-ENG-001",
+  "standard_version": "1.0+AnnexA",
+  "profile": "A",
+  "profile_label": "Individual / educativo",
+  "repository": "Blandskron/KronShield",
+  "skills_count": 12,
+  "routing_file": "AGENTS.md",
+  "policy_file": "docs/engineering/git-flow.md",
+  "skills": [
+    {
+      "name": "blandskron-git-governance",
+      "path": ".agents/skills/blandskron-git-governance/SKILL.md",
+      "sha256": "f2d39f26743d21dd16bb05d7aaa15a541ee2c4ed09094f45f197be53e15b59d1"
+    },
+    {
+      "name": "blandskron-git-bootstrap",
+      "path": ".agents/skills/blandskron-git-bootstrap/SKILL.md",
+      "sha256": "28a3a8f54077ef39b30292d6ab8a07cf94423fa11dbf13ebcf1c9a65b4f2241f"
+    },
+    {
+      "name": "blandskron-git-workflow",
+      "path": ".agents/skills/blandskron-git-workflow/SKILL.md",
+      "sha256": "48639dc03daffb03cf7293caf8b823e08b61b93e70f388925543df6359e3d5ac"
+    },
+    {
+      "name": "blandskron-git-branching",
+      "path": ".agents/skills/blandskron-git-branching/SKILL.md",
+      "sha256": "0821ae063e390998489d6da1e44fa9c01076c70ae6de84208127435545e843b9"
+    },
+    {
+      "name": "blandskron-git-commits",
+      "path": ".agents/skills/blandskron-git-commits/SKILL.md",
+      "sha256": "8ae06df44135efaf001e2e3746329470404470de49e2e6f1aa15d62d179a6cd4"
+    },
+    {
+      "name": "blandskron-git-pull-request",
+      "path": ".agents/skills/blandskron-git-pull-request/SKILL.md",
+      "sha256": "120b7c144d12b23ae64a6beef4268ef6bcf61920f2003c43831c593e6e0e3942"
+    },
+    {
+      "name": "blandskron-git-quality-gates",
+      "path": ".agents/skills/blandskron-git-quality-gates/SKILL.md",
+      "sha256": "1db9b9ae59a6bedd16c1fe3dc0dc96bee899ebf8e6c9ded5a898a86dbf202603"
+    },
+    {
+      "name": "blandskron-git-release",
+      "path": ".agents/skills/blandskron-git-release/SKILL.md",
+      "sha256": "83df6d963e1d083a5a3ad5ce11030714f42ff0ea7d32b284de8bc928b4023a87"
+    },
+    {
+      "name": "blandskron-git-hotfix",
+      "path": ".agents/skills/blandskron-git-hotfix/SKILL.md",
+      "sha256": "dde0b3f2652463acebe5b361211f57d6f47e686448089467200a7d01c04048b3"
+    },
+    {
+      "name": "blandskron-git-rollback",
+      "path": ".agents/skills/blandskron-git-rollback/SKILL.md",
+      "sha256": "852983e47509d34851159896e8d6daca2ba737e9452b8df29ad2f96769c970a3"
+    },
+    {
+      "name": "blandskron-git-hygiene",
+      "path": ".agents/skills/blandskron-git-hygiene/SKILL.md",
+      "sha256": "ee9a24e1df340687a9fbc703acd49910346c8052ec5515feed3938ecd035ec42"
+    },
+    {
+      "name": "blandskron-git-audit",
+      "path": ".agents/skills/blandskron-git-audit/SKILL.md",
+      "sha256": "5f4de4cc5dd7ef092d138ce2df745f58ebdd540d2eaf9976d536ba6a7100b5ab"
+    }
+  ]
+}
