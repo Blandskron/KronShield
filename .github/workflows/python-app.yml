@@ -176,7 +176,9 @@ jobs:
       - name: SAST (Bandit)
         run: uvx bandit -r adapters application cli core domain gpt infra reports -ll -ii
       - name: Python dependency audit (pip-audit)
-        run: uvx pip-audit --strict --progress-spinner off
+        run: |
+          uv pip freeze --python .venv | grep -vE '^(blandskron-pentest-agent==|-e )' > /tmp/requirements-audit.txt
+          uvx pip-audit -r /tmp/requirements-audit.txt --no-deps --disable-pip --strict --progress-spinner off
       - name: Generate Python SBOM (CycloneDX)
         run: uvx cyclonedx-py environment .venv --output-format JSON --output-file sbom-python.json
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
