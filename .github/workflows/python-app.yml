@@ -177,7 +177,7 @@ jobs:
         run: uvx bandit -r adapters application cli core domain gpt infra reports -ll -ii
       - name: Python dependency audit (pip-audit)
         run: |
-          uv pip freeze --python .venv | grep -vE '^(blandskron-pentest-agent==|-e )' > /tmp/requirements-audit.txt
+          uv pip freeze --python .venv | grep -vE '^(blandskron-pentest-agent([ =@]|$)|-e )' > /tmp/requirements-audit.txt
           uvx pip-audit -r /tmp/requirements-audit.txt --no-deps --disable-pip --strict --progress-spinner off
       - name: Generate Python SBOM (CycloneDX)
         run: uvx cyclonedx-py environment .venv --output-format JSON --output-file sbom-python.json
