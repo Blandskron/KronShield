@@ -1191,13 +1191,20 @@ export interface components {
             /** Citations */
             citations: string[];
             code_review?: components["schemas"]["CodeReviewDraft"] | null;
+            /** Continuity */
+            continuity?: components["schemas"]["ContinuityRecord"][] | null;
             coverage?: components["schemas"]["CoverageMatrix"] | null;
             /** Exposure */
             exposure?: components["schemas"]["RedExposureObservation"][] | null;
             /** Id */
             id: string;
+            /** Learning Cards */
+            learning_cards?: components["schemas"]["LearningCard"][] | null;
             observation: components["schemas"]["ControlObservation"] | null;
             provenance: components["schemas"]["AnalysisProvenance"];
+            /** Remediations */
+            remediations?: components["schemas"]["RemediationRecord"][] | null;
+            risk_brief?: components["schemas"]["RiskBrief"] | null;
             /**
              * Status
              * @enum {string}
@@ -1777,6 +1784,37 @@ export interface components {
              */
             user_id: string;
         };
+        /** ContinuityRecord */
+        ContinuityRecord: {
+            /** Completed */
+            completed: boolean;
+            /** Final State */
+            final_state: string;
+            /** Gaps */
+            gaps: string[];
+            /** Measured Recovery Minutes */
+            measured_recovery_minutes: number | null;
+            /** Owner */
+            owner: string;
+            /** Rto Met Measured */
+            rto_met_measured: boolean | null;
+            /** Rto Met Simulated */
+            rto_met_simulated: boolean;
+            /** Rto Minutes */
+            rto_minutes: number;
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            /** Simulated Minutes */
+            simulated_minutes: number;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+        };
         /** ControlObservation */
         ControlObservation: {
             /**
@@ -2189,6 +2227,33 @@ export interface components {
              * @enum {string}
              */
             source_format: "json" | "sqlite";
+        };
+        /** LearningCard */
+        LearningCard: {
+            /** Audience */
+            audience: string;
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /** Citations */
+            citations: string[];
+            /** Control Id */
+            control_id: string;
+            /** Deidentified Summary */
+            deidentified_summary: string;
+            /** Exercise Prompt */
+            exercise_prompt: string;
+            /** Learning Objective */
+            learning_objective: string;
+            /** Rubric Criteria */
+            rubric_criteria: string[];
+            /**
+             * Source Team
+             * @enum {string}
+             */
+            source_team: "red" | "yellow";
         };
         /** LegacyFinding */
         LegacyFinding: {
@@ -2681,6 +2746,27 @@ export interface components {
              */
             target_id: string;
         };
+        /** RemediationRecord */
+        RemediationRecord: {
+            /** Citations */
+            citations: string[];
+            /** Control Id */
+            control_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "improved" | "persists" | "inconclusive";
+            /** Owner */
+            owner: string;
+            /** Rationale */
+            rationale: string;
+            /**
+             * Review State
+             * @enum {string}
+             */
+            review_state: "approved" | "pending_human_review";
+        };
         /** ReviewInput */
         ReviewInput: {
             /**
@@ -2742,6 +2828,32 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** RiskBrief */
+        RiskBrief: {
+            /** By Criticality */
+            by_criticality: {
+                [key: string]: number;
+            };
+            /** By Csf Function */
+            by_csf_function: {
+                [key: string]: number;
+            };
+            /** Citations */
+            citations: string[];
+            /**
+             * Cutoff Date
+             * Format: date-time
+             */
+            cutoff_date: string;
+            /** Excluded Drafts */
+            excluded_drafts: number;
+            /** Owners */
+            owners: string[];
+            /** Pending Criticality Count */
+            pending_criticality_count: number;
+            /** Reviewed Total */
+            reviewed_total: number;
         };
         /**
          * RuleEffect

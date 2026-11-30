@@ -337,6 +337,42 @@ def render_analysis_report(publication: dict) -> str:
                     ("Criterio", entry["review_criterion"]),
                     ("Limitación", entry["limitation"]),
                 )) + "</dl>")
+        if cards := item.get("learning_cards"):
+            body.append("<h4>Fichas de aprendizaje (Orange Team)</h4>")
+            for card in cards:
+                body.append(f"<h5>{escape(card['control_id'])}</h5><dl>" + fields((
+                    ("Audiencia", card["audience"]),
+                    ("Objetivo", card["learning_objective"]),
+                    ("Resumen desidentificado", card["deidentified_summary"]),
+                    ("Ejercicio", card["exercise_prompt"]),
+                )) + "</dl>")
+        if remediations := item.get("remediations"):
+            body.append("<h4>Comparación de remediación (Green Team)</h4>")
+            for rec in remediations:
+                body.append(f"<h5>{escape(rec['control_id'])}</h5><dl>" + fields((
+                    ("Responsable", rec["owner"]),
+                    ("Resultado", rec["outcome"]),
+                    ("Revisión", rec["review_state"]),
+                    ("Justificación", rec["rationale"]),
+                )) + "</dl>")
+        if continuity := item.get("continuity"):
+            body.append("<h4>Simulación de continuidad (Black Team)</h4>")
+            for rec in continuity:
+                body.append(f"<h5>{escape(rec['scenario_id'])}</h5><dl>" + fields((
+                    ("Responsable", rec["owner"]),
+                    ("Estado final", rec["final_state"]),
+                    ("RTO objetivo (min)", rec["rto_minutes"]),
+                    ("Tiempo simulado (min)", rec["simulated_minutes"]),
+                    ("Cumple RTO simulado", "Sí" if rec["rto_met_simulated"] else "No"),
+                )) + "</dl>")
+        if risk := item.get("risk_brief"):
+            body.append("<h4>Resumen ejecutivo de riesgo (Gold Team · NIST CSF 2.0)</h4><dl>" + fields((
+                ("Fecha de corte", risk["cutoff_date"]),
+                ("Hallazgos revisados", risk["reviewed_total"]),
+                ("Borradores excluidos", risk["excluded_drafts"]),
+                ("Criticidad pendiente", risk["pending_criticality_count"]),
+                ("Funciones CSF", ", ".join(f"{k}: {v}" for k, v in risk["by_csf_function"].items()) or "Sin datos"),
+            )) + "</dl>")
         if evidence and not matrix:
             body.append(f"<h4>Referencias de evidencia</h4><ul>{evidence}</ul>")
     return _document(publication["analysis_id"], "\n".join(body), heading="Informe de análisis offline",

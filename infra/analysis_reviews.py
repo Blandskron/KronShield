@@ -61,7 +61,10 @@ def _conclusions(snapshot: dict, outcomes: list[dict], contexts: dict) -> list[d
             raise AccessError(409, "analysis_reference_invalid")
         observation = {"id": f"{step}.observation", "status": result.status, "citations": sorted(result.citations),
                        "observation": None, "provenance": proof}
-        if tool in {ToolId.EVENT_REVIEW, ToolId.COVERAGE_COMPARISON, ToolId.CODE_REVIEW, ToolId.CAPTURE_REVIEW}:
+        if tool in {
+            ToolId.EVENT_REVIEW, ToolId.COVERAGE_COMPARISON, ToolId.CODE_REVIEW, ToolId.CAPTURE_REVIEW,
+            ToolId.LEARNING_BRIEF, ToolId.REMEDIATION_COMPARISON, ToolId.TABLETOP_SCENARIO, ToolId.RISK_SUMMARY,
+        }:
             inputs = tuple(OfflineInput(digest=digest, scope=contexts[digest]["scope"], source=contexts[digest]["source"])
                            for digest in sorted(allowed))
             if receipt is not None:
@@ -80,6 +83,14 @@ def _conclusions(snapshot: dict, outcomes: list[dict], contexts: dict) -> list[d
             observation["code_review"] = result.code_review.model_dump(mode="json")
         if result.exposure is not None:
             observation["exposure"] = [entry.model_dump(mode="json") for entry in result.exposure]
+        if result.learning_cards is not None:
+            observation["learning_cards"] = [entry.model_dump(mode="json") for entry in result.learning_cards]
+        if result.remediations is not None:
+            observation["remediations"] = [entry.model_dump(mode="json") for entry in result.remediations]
+        if result.continuity is not None:
+            observation["continuity"] = [entry.model_dump(mode="json") for entry in result.continuity]
+        if result.risk_brief is not None:
+            observation["risk_brief"] = result.risk_brief.model_dump(mode="json")
         decisions.append(observation)
         if receipt and isinstance(receipt.proposal, DraftProposal):
             draft = receipt.proposal

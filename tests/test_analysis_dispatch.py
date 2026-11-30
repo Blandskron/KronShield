@@ -9,7 +9,8 @@ from application.access import AccessError
 from application.analyses import AnalysisDraft, CoverageScenario
 from application.analysis_dispatch import (
     OfflineInput, StepOutput, StepWork, capture_review, check_capability_result,
-    code_review, coverage_review, dispatch_step, event_review, next_tool,
+    code_review, coverage_review, dispatch_step, event_review, learning_brief,
+    next_tool, remediation_comparison, risk_summary, tabletop_review,
 )
 from domain.team_modes import TEAM_CATALOG, TeamId, ToolId
 from reports.report_html import render_analysis_report
@@ -259,3 +260,157 @@ def test_render_analysis_report_includes_code_review_asvs_section(inputs):
     assert "Revisión de código (ASVS / SSDF)" in html
     assert "ASVS-5.0-V5.3.4" in html
     assert "app/db.py:42" in html
+
+
+def test_remaining_phase_d_dispatch_handlers_orange_green_black_gold(inputs):
+    scope = inputs[0].scope
+    digest = "b" * 64
+
+    orange_in = OfflineInput(digest=digest, scope=scope, source={
+        "case_id": str(uuid4()),
+        "source_team": "yellow",
+        "reuse_permitted": True,
+        "audience": "Equipo backend",
+        "learning_objective": "Prevenir inyección SQL",
+        "control_id": "ASVS-5.0-V5.3.4",
+        "summary": "Consulta sin parametrizar detectada para user@example.org",
+        "evidence_digest": digest,
+    })
+    orange_out = learning_brief((orange_in,))
+    assert orange_out.status == "observed" and orange_out.learning_cards is not None
+    assert "user@example.org" not in orange_out.learning_cards[0].deidentified_summary
+    check_capability_result(ToolId.LEARNING_BRIEF, {}, orange_out, (orange_in,))
+
+    green_in = OfflineInput(digest=digest, scope=scope, source={
+        "control_id": "ASVS-5.0-V5.3.4",
+        "owner": "Backend Lead",
+        "before_target_id": str(scope.target_id),
+        "after_target_id": str(scope.target_id),
+        "before_analyzer": "semgrep-v1",
+        "after_analyzer": "semgrep-v1",
+        "before_status": "observed",
+        "after_status": "missing",
+        "before_digest": digest,
+        "after_digest": "c" * 64,
+        "human_reviewed": True,
+    })
+    green_out = remediation_comparison((green_in,))
+    assert green_out.status == "observed" and green_out.remediations is not None
+    assert green_out.remediations[0].outcome == "improved"
+    check_capability_result(ToolId.REMEDIATION_COMPARISON, {}, green_out, (green_in,))
+
+    black_in = OfflineInput(digest=digest, scope=scope, source={
+        "scenario_id": str(uuid4()),
+        "target_id": str(scope.target_id),
+        "owner": "SRE Lead",
+        "declared_dependencies": ["postgres", "redis"],
+        "rto_minutes": 60,
+        "initial_state": "degraded",
+        "states": [
+            {"id": "degraded", "terminal": False, "transitions": [
+                {"action": "failover-db", "next_state": "recovered", "simulated_minutes": 25, "dependency": "postgres"},
+            ]},
+            {"id": "recovered", "terminal": True, "transitions": []},
+        ],
+        "decisions": ["failover-db"],
+        "measured_recovery_minutes": 30,
+    })
+    black_out = tabletop_review((black_in,))
+    assert black_out.status == "observed" and black_out.continuity is not None
+    assert black_out.continuity[0].rto_met_simulated is True
+    check_capability_result(ToolId.TABLETOP_SCENARIO, {}, black_out, (black_in,))
+
+    gold_in = OfflineInput(digest=digest, scope=scope, source={
+        "cutoff_date": "2026-11-30T12:00:00Z",
+        "items": [
+            {
+                "item_id": "risk-1",
+                "asset_id": str(scope.target_id),
+                "control_id": "ASVS-5.0-V5.3.4",
+                "csf_function": "PR",
+                "reviewed": True,
+                "criticality": "high",
+                "owner": "CISO",
+                "evidence_digest": digest,
+            },
+            {
+                "item_id": "risk-draft",
+                "asset_id": str(scope.target_id),
+                "control_id": "ASVS-5.0-V2.1.1",
+                "csf_function": "DE",
+                "reviewed": False,
+                "criticality": "pending",
+                "owner": "CISO",
+                "evidence_digest": digest,
+            },
+        ],
+    })
+    gold_out = risk_summary((gold_in,))
+    assert gold_out.status == "observed" and gold_out.risk_brief is not None
+    assert gold_out.risk_brief.reviewed_total == 1 and gold_out.risk_brief.excluded_drafts == 1
+    check_capability_result(ToolId.RISK_SUMMARY, {}, gold_out, (gold_in,))
+
+    html = render_analysis_report({
+        "analysis_id": str(uuid4()),
+        "plan_id": str(scope.plan_id),
+        "plan_hash": scope.plan_hash,
+        "snapshot_digest": "f" * 64,
+        "author_id": str(uuid4()),
+        "publisher_id": str(uuid4()),
+        "published_at": "2026-11-30T12:30:00Z",
+        "mode_id": "gold",
+        "mode_version": 1,
+        "selection_version": 1,
+        "template_version": "offline-analysis-html-v1",
+        "rejected": 0,
+        "approved": [
+            {
+                "id": "learning-brief.observation",
+                "status": orange_out.status,
+                "citations": list(orange_out.citations),
+                "observation": None,
+                "learning_cards": [c.model_dump(mode="json") for c in orange_out.learning_cards],
+                "provenance": {"tool": "learning-brief", "mode_id": "orange", "mode_version": 1},
+                "reviewer_id": str(uuid4()),
+                "reason": "Aprobado",
+                "decided_at": "2026-11-30T12:10:00Z",
+            },
+            {
+                "id": "remediation-comparison.observation",
+                "status": green_out.status,
+                "citations": list(green_out.citations),
+                "observation": None,
+                "remediations": [r.model_dump(mode="json") for r in green_out.remediations],
+                "provenance": {"tool": "remediation-comparison", "mode_id": "green", "mode_version": 1},
+                "reviewer_id": str(uuid4()),
+                "reason": "Aprobado",
+                "decided_at": "2026-11-30T12:11:00Z",
+            },
+            {
+                "id": "tabletop-scenario.observation",
+                "status": black_out.status,
+                "citations": list(black_out.citations),
+                "observation": None,
+                "continuity": [c.model_dump(mode="json") for c in black_out.continuity],
+                "provenance": {"tool": "tabletop-scenario", "mode_id": "black", "mode_version": 1},
+                "reviewer_id": str(uuid4()),
+                "reason": "Aprobado",
+                "decided_at": "2026-11-30T12:12:00Z",
+            },
+            {
+                "id": "risk-summary.observation",
+                "status": gold_out.status,
+                "citations": list(gold_out.citations),
+                "observation": None,
+                "risk_brief": gold_out.risk_brief.model_dump(mode="json"),
+                "provenance": {"tool": "risk-summary", "mode_id": "gold", "mode_version": 1},
+                "reviewer_id": str(uuid4()),
+                "reason": "Aprobado",
+                "decided_at": "2026-11-30T12:13:00Z",
+            },
+        ],
+    })
+    assert "Fichas de aprendizaje (Orange Team)" in html
+    assert "Comparación de remediación (Green Team)" in html
+    assert "Simulación de continuidad (Black Team)" in html
+    assert "Resumen ejecutivo de riesgo (Gold Team · NIST CSF 2.0)" in html

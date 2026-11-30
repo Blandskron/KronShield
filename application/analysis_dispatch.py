@@ -12,8 +12,11 @@ from application.analyses import CoverageCheck, CoverageScenario, DEFAULT_EVENT_
 from application.evidence import ControlObservations, Digest, EventBatch, EvidenceModel, Revision, projection_bytes
 from application.sarif import SarifProjection
 from application.team_capabilities import (
-    CapturePair, CodeReviewDraft, RedExposureObservation, YELLOW_MAPPING_VERSION,
-    evaluate_red_capture, evaluate_yellow_sarif,
+    CapturePair, CodeReviewDraft, ContinuityRecord, GoldRiskInput, LearningCard,
+    LearningCaseInput, RedExposureObservation, RemediationPair, RemediationRecord,
+    RiskBrief, TabletopScenario, YELLOW_MAPPING_VERSION, aggregate_gold_risk_brief,
+    build_orange_learning_card, compare_green_remediation, evaluate_red_capture,
+    evaluate_yellow_sarif, run_black_tabletop,
 )
 from domain.team_modes import CapabilityStep, TeamMode, TeamStep, ToolId
 
@@ -43,7 +46,17 @@ class LegacySummary(EvidenceModel):
 class OfflineInput(EvidenceModel):
     digest: Digest
     scope: ScopeReference
-    source: LegacySummary | ControlObservations | EventBatch | SarifProjection | CapturePair
+    source: (
+        LegacySummary
+        | ControlObservations
+        | EventBatch
+        | SarifProjection
+        | CapturePair
+        | LearningCaseInput
+        | RemediationPair
+        | TabletopScenario
+        | GoldRiskInput
+    )
 
     @field_validator("source", mode="before")
     @classmethod
@@ -54,6 +67,14 @@ class OfflineInput(EvidenceModel):
             return SarifProjection.model_validate_json(projection_bytes(value))
         if isinstance(value, dict) and "check" in value and "captured_at" in value:
             return CapturePair.model_validate_json(projection_bytes(value))
+        if isinstance(value, dict) and "reuse_permitted" in value and "learning_objective" in value:
+            return LearningCaseInput.model_validate_json(projection_bytes(value))
+        if isinstance(value, dict) and "before_target_id" in value and "after_target_id" in value:
+            return RemediationPair.model_validate_json(projection_bytes(value))
+        if isinstance(value, dict) and "declared_dependencies" in value and "rto_minutes" in value:
+            return TabletopScenario.model_validate_json(projection_bytes(value))
+        if isinstance(value, dict) and "cutoff_date" in value and "items" in value:
+            return GoldRiskInput.model_validate_json(projection_bytes(value))
         return value
 
 
@@ -83,6 +104,10 @@ class StepOutput(EvidenceModel):
     coverage: CoverageMatrix | None = None
     code_review: CodeReviewDraft | None = None
     exposure: Annotated[tuple[RedExposureObservation, ...], Field(max_length=50)] | None = None
+    learning_cards: Annotated[tuple[LearningCard, ...], Field(max_length=50)] | None = None
+    remediations: Annotated[tuple[RemediationRecord, ...], Field(max_length=50)] | None = None
+    continuity: Annotated[tuple[ContinuityRecord, ...], Field(max_length=50)] | None = None
+    risk_brief: RiskBrief | None = None
 
     @model_validator(mode="after")
     def check_citations(self):
@@ -193,6 +218,69 @@ def capture_review(inputs: tuple[OfflineInput, ...]) -> StepOutput:
     return StepOutput(status=status, citations=citations, exposure=observations)
 
 
+def learning_brief(inputs: tuple[OfflineInput, ...]) -> StepOutput:
+    """Build de-identified secure coding cards from authorized cases (Orange D08)."""
+    cases = sorted(
+        ((item.digest, item.source) for item in inputs if isinstance(item.source, LearningCaseInput)),
+        key=lambda entry: entry[0],
+    )
+    if not cases:
+        return StepOutput(status="inconclusive", citations=())
+    cards = tuple(build_orange_learning_card(case) for _, case in cases)
+    citations = tuple(sorted(digest for digest, _ in cases))
+    return StepOutput(status="observed", citations=citations, learning_cards=cards)
+
+
+def remediation_comparison(inputs: tuple[OfflineInput, ...]) -> StepOutput:
+    """Compare immutable before/after remediation pairs (Green D09)."""
+    pairs = sorted(
+        ((item.digest, item.source) for item in inputs if isinstance(item.source, RemediationPair)),
+        key=lambda entry: entry[0],
+    )
+    if not pairs:
+        return StepOutput(status="inconclusive", citations=())
+    records = tuple(compare_green_remediation(pair) for _, pair in pairs)
+    citations = tuple(sorted(digest for digest, _ in pairs))
+    has_outcome = any(rec.outcome in {"improved", "persists"} for rec in records)
+    status: Literal["observed", "inconclusive"] = "observed" if has_outcome else "inconclusive"
+    return StepOutput(status=status, citations=citations, remediations=records)
+
+
+def tabletop_review(inputs: tuple[OfflineInput, ...]) -> StepOutput:
+    """Execute in-memory resilience tabletop simulations (Black D11-D12)."""
+    scenarios = sorted(
+        (
+            (item.digest, item.source)
+            for item in inputs
+            if isinstance(item.source, TabletopScenario) and item.source.target_id == item.scope.target_id
+        ),
+        key=lambda entry: entry[0],
+    )
+    if not scenarios:
+        return StepOutput(status="inconclusive", citations=())
+    records = tuple(run_black_tabletop(scenario) for _, scenario in scenarios)
+    citations = tuple(sorted(digest for digest, _ in scenarios))
+    all_completed = all(rec.completed for rec in records)
+    status: Literal["observed", "inconclusive"] = "observed" if all_completed else "inconclusive"
+    return StepOutput(status=status, citations=citations, continuity=records)
+
+
+def risk_summary(inputs: tuple[OfflineInput, ...]) -> StepOutput:
+    """Deterministically aggregate reviewed decisions into a NIST CSF 2.0 brief (Gold D13)."""
+    risk_inputs = sorted(
+        ((item.digest, item.source) for item in inputs if isinstance(item.source, GoldRiskInput)),
+        key=lambda entry: entry[0],
+    )
+    if not risk_inputs:
+        return StepOutput(status="inconclusive", citations=())
+    latest_cutoff = max(entry.cutoff_date for _, entry in risk_inputs)
+    combined_items = tuple(row for _, entry in risk_inputs for row in entry.items)
+    brief = aggregate_gold_risk_brief(GoldRiskInput(cutoff_date=latest_cutoff, items=combined_items))
+    citations = tuple(sorted(digest for digest, _ in risk_inputs))
+    status: Literal["observed", "missing"] = "observed" if brief.reviewed_total > 0 else "missing"
+    return StepOutput(status=status, citations=citations, risk_brief=brief)
+
+
 def check_capability_result(tool: ToolId, snapshot: dict, result: StepOutput, inputs: tuple[OfflineInput, ...]) -> None:
     if tool is ToolId.EVENT_REVIEW:
         expected = event_review(inputs, snapshot.get("event_rule", DEFAULT_EVENT_RULE))
@@ -202,9 +290,20 @@ def check_capability_result(tool: ToolId, snapshot: dict, result: StepOutput, in
         expected = code_review(inputs)
     elif tool is ToolId.CAPTURE_REVIEW:
         expected = capture_review(inputs)
+    elif tool is ToolId.LEARNING_BRIEF:
+        expected = learning_brief(inputs)
+    elif tool is ToolId.REMEDIATION_COMPARISON:
+        expected = remediation_comparison(inputs)
+    elif tool is ToolId.TABLETOP_SCENARIO:
+        expected = tabletop_review(inputs)
+    elif tool is ToolId.RISK_SUMMARY:
+        expected = risk_summary(inputs)
     else:
         if (result.triage is not None or result.coverage is not None
-                or result.code_review is not None or result.exposure is not None or result.status == "missing"):
+                or result.code_review is not None or result.exposure is not None
+                or result.learning_cards is not None or result.remediations is not None
+                or result.continuity is not None or result.risk_brief is not None
+                or result.status == "missing"):
             raise ValueError("Result is not applicable to this capability")
         return
     if result != expected:

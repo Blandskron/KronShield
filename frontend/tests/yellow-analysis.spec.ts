@@ -79,6 +79,23 @@ test("Yellow Team code_review (ASVS/SSDF) renders cleanly with 0 WCAG 2.2 AA vio
               },
               provenance: { tool: "code-review", mode_id: "yellow", mode_version: 1 },
             },
+            {
+              id: "risk-summary.observation",
+              status: "observed",
+              citations: [digest],
+              observation: null,
+              risk_brief: {
+                cutoff_date: "2026-11-30T12:00:00Z",
+                reviewed_total: 3,
+                excluded_drafts: 1,
+                pending_criticality_count: 0,
+                by_csf_function: { PR: 2, DE: 1 },
+                by_criticality: { high: 1, medium: 2, low: 0, pending: 0 },
+                owners: ["CISO"],
+                citations: [digest],
+              },
+              provenance: { tool: "risk-summary", mode_id: "gold", mode_version: 1 },
+            },
           ],
           decisions: [],
           publication: null,
@@ -99,6 +116,8 @@ test("Yellow Team code_review (ASVS/SSDF) renders cleanly with 0 WCAG 2.2 AA vio
     await expect(page.getByRole("heading", { name: "Revisión de código (ASVS / SSDF)" })).toBeVisible();
     await expect(page.getByText("ASVS-5.0-V5.3.4")).toBeVisible();
     await expect(page.getByText("SSDF-PW.7")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Resumen ejecutivo de riesgo (Gold Team · NIST CSF 2.0)" })).toBeVisible();
+    await expect(page.getByText("PR: 2 · DE: 1")).toBeVisible();
 
     const axe = await new AxeBuilder({ page }).withTags(accessibilityTags).analyze();
     expect(axe.violations, `WCAG violations at ${viewport.width}px`).toEqual([]);

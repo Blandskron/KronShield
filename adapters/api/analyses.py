@@ -16,8 +16,12 @@ from application.analyses import AnalysisDraft
 from application.analysis_dispatch import (
     CoverageMatrix, EventTriage, OfflineInput, StepOutput, StepWork,
     capture_review, code_review, coverage_review, dispatch_step, event_review,
+    learning_brief, remediation_comparison, risk_summary, tabletop_review,
 )
-from application.team_capabilities import CodeReviewDraft, RedExposureObservation
+from application.team_capabilities import (
+    CodeReviewDraft, ContinuityRecord, LearningCard, RedExposureObservation,
+    RemediationRecord, RiskBrief,
+)
 from application.analysis_proposals import ModelVersion, ProposalProvider, generate_proposal
 from application.documents import DocumentCipher
 from application.evidence import ControlObservation, Digest, EvidenceModel, Revision
@@ -48,6 +52,10 @@ DETERMINISTIC = {
     ToolId.COVERAGE_COMPARISON: review_coverage,
     ToolId.CODE_REVIEW: lambda work: code_review(work.inputs),
     ToolId.CAPTURE_REVIEW: lambda work: capture_review(work.inputs),
+    ToolId.LEARNING_BRIEF: lambda work: learning_brief(work.inputs),
+    ToolId.REMEDIATION_COMPARISON: lambda work: remediation_comparison(work.inputs),
+    ToolId.TABLETOP_SCENARIO: lambda work: tabletop_review(work.inputs),
+    ToolId.RISK_SUMMARY: lambda work: risk_summary(work.inputs),
 }
 
 
@@ -124,6 +132,10 @@ class AnalysisConclusion(Output):
     coverage: CoverageMatrix | None = None
     code_review: CodeReviewDraft | None = None
     exposure: list[RedExposureObservation] | None = None
+    learning_cards: list[LearningCard] | None = None
+    remediations: list[RemediationRecord] | None = None
+    continuity: list[ContinuityRecord] | None = None
+    risk_brief: RiskBrief | None = None
     provenance: AnalysisProvenance
 
 
