@@ -80,6 +80,20 @@
               }
             ]
           },
+          "continuity": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ContinuityRecord"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continuity"
+          },
           "coverage": {
             "anyOf": [
               {
@@ -109,6 +123,20 @@
             "title": "Id",
             "type": "string"
           },
+          "learning_cards": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LearningCard"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learning Cards"
+          },
           "observation": {
             "anyOf": [
               {
@@ -121,6 +149,30 @@
           },
           "provenance": {
             "$ref": "#/components/schemas/AnalysisProvenance"
+          },
+          "remediations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RemediationRecord"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remediations"
+          },
+          "risk_brief": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "enum": [
@@ -1515,6 +1567,89 @@
         "title": "ConsentRecordOut",
         "type": "object"
       },
+      "ContinuityRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "final_state": {
+            "title": "Final State",
+            "type": "string"
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "measured_recovery_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Recovery Minutes"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "rto_met_measured": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rto Met Measured"
+          },
+          "rto_met_simulated": {
+            "title": "Rto Met Simulated",
+            "type": "boolean"
+          },
+          "rto_minutes": {
+            "title": "Rto Minutes",
+            "type": "integer"
+          },
+          "scenario_id": {
+            "format": "uuid",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "simulated_minutes": {
+            "title": "Simulated Minutes",
+            "type": "integer"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "target_id",
+          "owner",
+          "final_state",
+          "completed",
+          "rto_minutes",
+          "simulated_minutes",
+          "measured_recovery_minutes",
+          "rto_met_simulated",
+          "rto_met_measured",
+          "gaps"
+        ],
+        "title": "ContinuityRecord",
+        "type": "object"
+      },
       "ControlObservation": {
         "additionalProperties": false,
         "properties": {
@@ -2413,6 +2548,72 @@
           "duplicate"
         ],
         "title": "ImportReceipt",
+        "type": "object"
+      },
+      "LearningCard": {
+        "additionalProperties": false,
+        "properties": {
+          "audience": {
+            "title": "Audience",
+            "type": "string"
+          },
+          "case_id": {
+            "format": "uuid",
+            "title": "Case Id",
+            "type": "string"
+          },
+          "citations": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "control_id": {
+            "title": "Control Id",
+            "type": "string"
+          },
+          "deidentified_summary": {
+            "title": "Deidentified Summary",
+            "type": "string"
+          },
+          "exercise_prompt": {
+            "title": "Exercise Prompt",
+            "type": "string"
+          },
+          "learning_objective": {
+            "title": "Learning Objective",
+            "type": "string"
+          },
+          "rubric_criteria": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rubric Criteria",
+            "type": "array"
+          },
+          "source_team": {
+            "enum": [
+              "red",
+              "yellow"
+            ],
+            "title": "Source Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id",
+          "source_team",
+          "control_id",
+          "audience",
+          "learning_objective",
+          "deidentified_summary",
+          "exercise_prompt",
+          "rubric_criteria",
+          "citations"
+        ],
+        "title": "LearningCard",
         "type": "object"
       },
       "LegacyFinding": {
@@ -3705,6 +3906,58 @@
         "title": "RedExposureObservation",
         "type": "object"
       },
+      "RemediationRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "citations": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "control_id": {
+            "title": "Control Id",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "improved",
+              "persists",
+              "inconclusive"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "review_state": {
+            "enum": [
+              "approved",
+              "pending_human_review"
+            ],
+            "title": "Review State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "control_id",
+          "owner",
+          "outcome",
+          "review_state",
+          "rationale",
+          "citations"
+        ],
+        "title": "RemediationRecord",
+        "type": "object"
+      },
       "ReviewInput": {
         "additionalProperties": false,
         "properties": {
@@ -3858,6 +4111,69 @@
           "revoked_cli_tokens"
         ],
         "title": "RevokeSessionsResult",
+        "type": "object"
+      },
+      "RiskBrief": {
+        "additionalProperties": false,
+        "properties": {
+          "by_criticality": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Criticality",
+            "type": "object"
+          },
+          "by_csf_function": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Csf Function",
+            "type": "object"
+          },
+          "citations": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "cutoff_date": {
+            "format": "date-time",
+            "title": "Cutoff Date",
+            "type": "string"
+          },
+          "excluded_drafts": {
+            "title": "Excluded Drafts",
+            "type": "integer"
+          },
+          "owners": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Owners",
+            "type": "array"
+          },
+          "pending_criticality_count": {
+            "title": "Pending Criticality Count",
+            "type": "integer"
+          },
+          "reviewed_total": {
+            "title": "Reviewed Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cutoff_date",
+          "reviewed_total",
+          "excluded_drafts",
+          "pending_criticality_count",
+          "by_csf_function",
+          "by_criticality",
+          "owners",
+          "citations"
+        ],
+        "title": "RiskBrief",
         "type": "object"
       },
       "RuleEffect": {

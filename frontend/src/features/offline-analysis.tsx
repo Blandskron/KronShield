@@ -20,6 +20,10 @@ const stepLabels: Record<string, string> = {
   "coverage-comparison": "Cobertura de detección",
   "code-review": "Revisión de código (ASVS / SSDF)",
   "capture-review": "Revisión de capturas HTTP",
+  "learning-brief": "Fichas de aprendizaje (Orange Team)",
+  "remediation-comparison": "Comparación de remediación (Green Team)",
+  "tabletop-scenario": "Simulación de continuidad (Black Team)",
+  "risk-summary": "Resumen ejecutivo de riesgo (Gold Team)",
 };
 const stepLabel = (id: string) => stepLabels[id] ?? id;
 
@@ -209,15 +213,28 @@ function AnalysisReview({ ctx, id }: { ctx: ViewContext; id: string }) {
       const coverage = conclusion.coverage;
       const codeReview = conclusion.code_review;
       const exposure = conclusion.exposure;
+      const learningCards = conclusion.learning_cards;
+      const remediations = conclusion.remediations;
+      const continuity = conclusion.continuity;
+      const riskBrief = conclusion.risk_brief;
       return <Card className="form-card plan-result" key={conclusion.id}>
         <h2>{coverage ? "Cobertura de detección" : codeReview ? "Revisión de código (ASVS / SSDF)"
-          : exposure ? "Observaciones de exposición (capturas HTTP)" : triage ? "Triaje de eventos"
+          : exposure ? "Observaciones de exposición (capturas HTTP)"
+          : learningCards ? "Fichas de aprendizaje (Orange Team)"
+          : remediations ? "Comparación de remediación (Green Team)"
+          : continuity ? "Simulación de continuidad (Black Team)"
+          : riskBrief ? "Resumen ejecutivo de riesgo (Gold Team · NIST CSF 2.0)"
+          : triage ? "Triaje de eventos"
           : conclusion.observation ? "Control · " + conclusion.observation.control : "Observación del alcance"}</h2>
         {!coverage && <p>{triage && conclusion.status === "inconclusive" ? "Sin datos de la fuente requerida" : resultNames[conclusion.status]}
           {!triage && " · " + stepLabel(conclusion.provenance.tool)}</p>}
         {coverage && <CoverageTable matrix={coverage} />}
         {codeReview && <CodeReviewTable draft={codeReview} />}
         {exposure && exposure.length > 0 && <ExposureTable items={exposure} />}
+        {learningCards && learningCards.length > 0 && <LearningCardTable items={learningCards} />}
+        {remediations && remediations.length > 0 && <RemediationTable items={remediations} />}
+        {continuity && continuity.length > 0 && <ContinuityTable items={continuity} />}
+        {riskBrief && <RiskBriefView brief={riskBrief} />}
         {triage && <dl>
           <dt>Regla</dt><dd><code>{triage.rule_id}</code></dd>
           <dt>Lotes evaluados</dt><dd>{triage.batches_evaluated}</dd>
@@ -303,6 +320,65 @@ function ExposureTable({ items }: { items: Models["RedExposureObservation"][] })
       </tr>)}</tbody>
     </table>
   </div>;
+}
+
+function LearningCardTable({ items }: { items: Models["LearningCard"][] }) {
+  return <div className="table-wrap" role="region" tabIndex={0} aria-label="Fichas de aprendizaje Orange Team">
+    <table>
+      <thead><tr>{["Control", "Audiencia", "Objetivo", "Resumen desidentificado"].map((label) =>
+        <th key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{items.map((card) => <tr key={card.case_id}>
+        <th scope="row"><code>{card.control_id}</code></th>
+        <td>{card.audience}</td>
+        <td>{card.learning_objective}</td>
+        <td>{card.deidentified_summary}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+function RemediationTable({ items }: { items: Models["RemediationRecord"][] }) {
+  const outcomes: Record<Models["RemediationRecord"]["outcome"], string> = {
+    improved: "Mejorado", persists: "Persiste", inconclusive: "Inconcluso",
+  };
+  return <div className="table-wrap" role="region" tabIndex={0} aria-label="Comparación de remediación Green Team">
+    <table>
+      <thead><tr>{["Control", "Responsable", "Resultado", "Justificación"].map((label) =>
+        <th key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{items.map((rec, idx) => <tr key={`${rec.control_id}-${idx}`}>
+        <th scope="row"><code>{rec.control_id}</code></th>
+        <td>{rec.owner}</td>
+        <td>{outcomes[rec.outcome]}</td>
+        <td>{rec.rationale}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+function ContinuityTable({ items }: { items: Models["ContinuityRecord"][] }) {
+  return <div className="table-wrap" role="region" tabIndex={0} aria-label="Simulación de continuidad Black Team">
+    <table>
+      <thead><tr>{["Escenario", "Estado final", "RTO (min)", "Simulado (min)", "Cumple RTO"].map((label) =>
+        <th key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{items.map((rec) => <tr key={rec.scenario_id}>
+        <th scope="row"><code>{rec.scenario_id.slice(0, 8)}</code></th>
+        <td>{rec.final_state}</td>
+        <td>{rec.rto_minutes}</td>
+        <td>{rec.simulated_minutes}</td>
+        <td>{rec.rto_met_simulated ? "Sí" : "No"}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+function RiskBriefView({ brief }: { brief: Models["RiskBrief"] }) {
+  return <dl>
+    <dt>Fecha de corte</dt><dd><time dateTime={brief.cutoff_date}>{brief.cutoff_date}</time></dd>
+    <dt>Hallazgos revisados</dt><dd>{brief.reviewed_total}</dd>
+    <dt>Borradores excluidos</dt><dd>{brief.excluded_drafts}</dd>
+    <dt>Criticidad pendiente</dt><dd>{brief.pending_criticality_count}</dd>
+    <dt>Funciones NIST CSF 2.0</dt><dd>{Object.entries(brief.by_csf_function).map(([k, v]) => `${k}: ${v}`).join(" · ") || "Sin datos"}</dd>
+  </dl>;
 }
 
 function DownloadReport({ ctx, id }: { ctx: ViewContext; id: string }) {
