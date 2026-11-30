@@ -17,7 +17,7 @@ from application.access import AccessError
 from application.authentication import Authentication, WebSession
 from infra.pilot_auth import LOCKOUT_THRESHOLD, PilotStore, _password_hash
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_gateway_config_enforces_csp_and_redacted_access_log():
@@ -36,7 +36,7 @@ def test_gateway_config_enforces_csp_and_redacted_access_log():
 
 
 def test_compose_requires_redis_password():
-    compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+    compose = (ROOT / "deploy" / "compose.yaml").read_text(encoding="utf-8")
     assert "--requirepass" in compose
     assert "subpath: redis" in compose
 

@@ -67,7 +67,7 @@ def migrate() -> None:
     url = URL.create("postgresql+psycopg", username="pentest_migrator", password=read("db/migrator"),
                      host="postgres", database="pentest")
     os.environ["PENTEST_AGENT_MIGRATION_URL"] = url.render_as_string(hide_password=False)
-    command.upgrade(Config("/app/alembic.ini"), "head")
+    command.upgrade(Config("/app/backend/alembic.ini"), "head")
 
 
 def restore_document_key(encoded: str) -> None:

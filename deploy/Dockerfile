@@ -18,17 +18,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 PATH="/app/.venv/bin:$PATH" UV_PYTHON_DOWNLOADS=ne
 RUN pip install --no-cache-dir uv==0.12.8
 COPY pyproject.toml uv.lock README.md LICENSE ./
 RUN uv sync --locked --no-dev --no-editable --no-install-project --extra api --extra postgres
-COPY adapters/ adapters/
-COPY application/ application/
-COPY cli/ cli/
-COPY core/ core/
-COPY domain/ domain/
-COPY gpt/ gpt/
-COPY infra/ infra/
-COPY reports/ reports/
-COPY migrations/ migrations/
+COPY backend/adapters/ backend/adapters/
+COPY backend/application/ backend/application/
+COPY backend/cli/ backend/cli/
+COPY backend/core/ backend/core/
+COPY backend/domain/ backend/domain/
+COPY backend/gpt/ backend/gpt/
+COPY backend/infra/ backend/infra/
+COPY backend/reports/ backend/reports/
+COPY backend/migrations/ backend/migrations/
+COPY backend/alembic.ini backend/alembic.ini
 COPY deploy/pilot.py deploy/pilot.py
-COPY alembic.ini ./
 RUN uv sync --locked --no-dev --no-editable --extra api --extra postgres \
     && groupadd --gid 10001 app \
     && useradd --uid 10001 --gid 10001 --no-create-home app

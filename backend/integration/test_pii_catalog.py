@@ -7,7 +7,7 @@ import pytest
 import yaml
 from sqlalchemy import create_engine, text
 
-CATALOG_PATH = Path(__file__).resolve().parent.parent / "docs" / "compliance" / "schema-pii-catalog.yaml"
+CATALOG_PATH = Path(__file__).resolve().parents[2] / "docs" / "compliance" / "schema-pii-catalog.yaml"
 
 
 def verify_postgres_schema_matches_pii_catalog(engine) -> bool:

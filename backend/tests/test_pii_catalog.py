@@ -8,7 +8,7 @@ from adapters.api.contract import SCHEMA_REVISION
 from infra.db import Base
 import infra.models  # noqa: F401 — register ORM tables on Base.metadata
 
-CATALOG_PATH = Path(__file__).resolve().parent.parent / "docs" / "compliance" / "schema-pii-catalog.yaml"
+CATALOG_PATH = Path(__file__).resolve().parents[2] / "docs" / "compliance" / "schema-pii-catalog.yaml"
 VALID_PII_CLASSES = {"none", "indirect", "direct", "credential", "special_risk"}
 VALID_DSAR_ACTIONS = {"none", "export", "rectify", "delete", "pseudonymize", "preserve_audit"}
 VALID_LEGAL_BASES = {"contract", "legal_obligation", "legitimate_interest", "consent"}

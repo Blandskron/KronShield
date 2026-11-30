@@ -40,7 +40,7 @@ const secondEventFile = { ...eventFile, name: "eventos-2.json", buffer: Buffer.f
 })) };
 const sarifFile = {
   name: "yellow.sarif", mimeType: "application/sarif+json",
-  buffer: readFileSync(new URL("../../tests/fixtures/yellow-sarif-2.1.0.json", import.meta.url)),
+  buffer: readFileSync(new URL("../../backend/tests/fixtures/yellow-sarif-2.1.0.json", import.meta.url)),
 };
 const sarifProvenance = { producer: "fixture-ci", producer_version: "1.2.0",
   repository_uri: "https://git.example.test/team/service.git", revision_id: "1".repeat(40) };

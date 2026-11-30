@@ -10,7 +10,7 @@ const repository = fileURLToPath(new URL("../..", import.meta.url));
 
 function cli(args: string[], input?: string) {
   return JSON.parse(execFileSync("docker", [
-    "compose", "-p", compose!, "run", "--rm", "-T", "cli", ...args,
+    "compose", "-f", "deploy/compose.yaml", "-p", compose!, "run", "--rm", "-T", "cli", ...args,
   ], { cwd: repository, input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], timeout: 90_000 }));
 }
 
@@ -213,7 +213,7 @@ test("piloto real: altas, vigencia, roles y el mismo plan en web y CLI", async (
   const docker = (...args: string[]) => execFileSync("docker", args, {
     cwd: repository, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], timeout: 90_000,
   });
-  const prefix = ["compose", "-p", compose!];
+  const prefix = ["compose", "-f", "deploy/compose.yaml", "-p", compose!];
   const database = docker(...prefix, "ps", "-q", "postgres").trim();
   const ports = JSON.parse(docker("inspect", database, "--format", "{{json .NetworkSettings.Ports}}"));
   expect(ports["5432/tcp"]).toBeNull();
