@@ -5,4 +5,4 @@
 3. **Egreso a IA externa:** Todo envío a Groq o proveedor externo debe pasar por `application/redaction.py`, excluir `payload`, respetar `organization.external_ai_policy` (`enabled=false` por defecto) y marcar la salida conforme a EU AI Act Art. 50.
 4. **Inferencia local (`llama.cpp`):** Mantener la red `internal: true`, `read_only: true`, `cap_drop: [ALL]`, `--no-cache-prompt --log-disable`, verificación SHA-256 de pesos y aprobación humana obligatoria.
 5. **Logs y auditoría:** Usar exclusivamente `core/logger.py` (JSON redactado) e `infra/audit_log.py` (`security_audit_event` append-only). Nunca registrar tokens, cookies, contraseñas ni PII en claro.
-6. **Referencias:** [SECURITY.md](../../SECURITY.md) · [docs/planning/SECURITY_MODEL.md](../planning/SECURITY_MODEL.md) · [docs/compliance/README.md](../compliance/README.md).
+6. **Referencias:** [SECURITY.md](../../SECURITY.md) · [docs/compliance/GOVERNANCE_TRACKER.md](../compliance/GOVERNANCE_TRACKER.md) · [docs/compliance/INCIDENT_RESPONSE_SOP.md](../compliance/INCIDENT_RESPONSE_SOP.md).

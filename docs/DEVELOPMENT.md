@@ -1,6 +1,6 @@
 # Desarrollo y validación
 
-El repositorio contiene una CLI Typer, una API FastAPI, migraciones Alembic y un frontend React con Vite. El [estado del proyecto](STATUS.md) enumera los flujos disponibles.
+El repositorio contiene una CLI Typer, una API FastAPI, migraciones Alembic y un frontend React con Vite. El [acta de cierre y Release Readiness](audit/RELEASE_READINESS.md) resume el estado final verificado.
 
 ## Verificar el repositorio y la rama
 
