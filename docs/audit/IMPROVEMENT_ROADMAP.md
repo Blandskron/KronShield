@@ -1,7 +1,7 @@
 # Roadmap Incremental de Mejora — KronShield (Estándar KronForge v3.5.0)
 
 - **Principio operativo:** `Auditar → Planificar → Aprobar → Aplicar → Validar`
-- **Estado actual:** Fase de planificación lista para aprobación humana (sin cambios funcionales aplicados).
+- **Estado actual:** **Ciclos 0, 1, 2, 3, 4 y 5 completados** (CI `8/8` verde en `main`, KronForge Score `100/100 · Nivel A`); **Ciclo 6 cerrado a nivel técnico** con [RELEASE_READINESS.md](RELEASE_READINESS.md) — pendientes únicamente `KF-T14` (ensayo `F02` en entorno Compose) y `KF-T15` (firmas legales `ORG-001`–`ORG-007` + aprobación de release).
 - **Criterio de alcance:** Tareas incrementales estrictamente justificadas por los hallazgos `KF-001` a `KF-012` y las fases pendientes de [ROADMAP.md](../../ROADMAP.md), sin reconstrucciones innecesarias.
 
 ---
