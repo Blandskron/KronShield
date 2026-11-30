@@ -8,11 +8,26 @@ Open Source · By BLANDSKRON
 
 Plataforma open source offline para gestionar autorizaciones, revisar alcance y analizar evidencias en 9 especialidades defensivas (White, Red, Blue, Purple, Yellow, Orange, Green, Black y Gold) con aislamiento multi-tenant PostgreSQL 17 (100% RLS), cumplimiento de privacidad (ISO 29184 / TS 27560 / DSAR / DLP) e inferencia local optativa (`llama.cpp`). **La ejecución activa contra objetivos remotos está deshabilitada por diseño (`execution: disabled`).**
 
+- [Landing page (GitHub Pages)](https://blandskron.github.io/KronShield/)
 - [Desarrollo y pruebas](docs/DEVELOPMENT.md)
 - [Operación, copias y restauración](docs/OPERATIONS.md)
 - [Acta de cierre y Release Readiness](docs/audit/RELEASE_READINESS.md)
 - [Gobernanza de privacidad y cumplimiento](docs/compliance/GOVERNANCE_TRACKER.md)
 - [Política de seguridad](SECURITY.md) · [Historial de cambios](CHANGELOG.md) · [Estándar Git Flow](docs/engineering/git-flow.md)
+
+## Capturas de la plataforma
+
+| Acceso y aviso de privacidad (ISO/IEC 29184) | Dashboard principal |
+|---|---|
+| ![Acceso y privacidad](docs/screenshots/01-login-privacy.png) | ![Dashboard principal](docs/screenshots/02-dashboard-overview.png) |
+
+| Planificador de alcance offline | Análisis Yellow (ASVS/SSDF) y Gold (NIST CSF 2.0) |
+|---|---|
+| ![Planificador de alcance](docs/screenshots/03-scope-planner.png) | ![Análisis Yellow y Gold](docs/screenshots/04-offline-analysis-yellow-gold.png) |
+
+| Centro de privacidad (TS 27560 y DSAR) | Vista responsive móvil (WCAG 2.2 AA) |
+|---|---|
+| ![Centro de privacidad](docs/screenshots/05-privacy-center.png) | ![Vista móvil responsive](docs/screenshots/06-mobile-responsive.png) |
 
 ## Piloto en Docker Compose
 
