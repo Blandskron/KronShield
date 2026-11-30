@@ -20,8 +20,8 @@ Inicializar o alinear un repositorio con BLK-ENG-001 siguiendo los ciclos 0–4 
 - No modificar protecciones remotas sin autorización explícita.
 
 # Criterios de cierre
-- Informe de adopción actualizado en `docs/engineering/adoption-report.md` con brechas reales documentadas.
+- Política, skills y manifiesto sincronizados en `docs/engineering/git-flow.md` y `docs/engineering/skills-manifest.json`.
 
 # Referencias locales
 - `docs/engineering/git-flow.md`
-- `docs/engineering/adoption-report.md`
+- `docs/engineering/skills-manifest.json`

@@ -11,10 +11,9 @@ Prevenir integraciones defectuosas o inseguras verificando evidencia real de tod
 
 # Procedimiento
 1. Ejecutar localmente los controles aplicables al cambio:
-   - Python lint ampliado: `uv run --no-sync python -m flake8 adapters application cli core domain gpt infra migrations reports tests integration main.py migrate.py --select=E9,F63,F7,F82,F401,F841,E711,E712,E722`
+   - Python lint ampliado: `uv run --no-sync python -m flake8 backend contracts deploy --select=E9,F63,F7,F82,F401,F841,E711,E712,E722`
    - Tests Python: `uv run --no-sync python -m pytest`
    - Contrato OpenAPI y Frontend (si aplica): `uv run --no-sync python -m contracts.export --check`, `npm --prefix frontend run contract`, `npm --prefix frontend run build`, `npm --prefix frontend test`
-   - Gobernanza KronForge: `npx kronforge validate && npx kronforge score`
 2. Confirmar en CI los gates remotos (`checks`, `postgres`, `web-contract`, `pilot`, `security-compliance`).
 3. Reportar únicamente comandos realmente ejecutados y sus resultados exactos.
 
@@ -25,5 +24,5 @@ Prevenir integraciones defectuosas o inseguras verificando evidencia real de tod
 - 100% de gates aplicables en verde con evidencia verificable.
 
 # Referencias locales
-- `docs/audit/QUALITY_GATES.md`
-- `docs/agent/TESTS.md`
+- `docs/audit/RELEASE_READINESS.md`
+- `docs/DEVELOPMENT.md`
