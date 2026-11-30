@@ -33,7 +33,7 @@ services:
     profiles: [local-inference]
     image: ${COMPOSE_PROJECT_NAME:-pentest-agent}-backend:local
     pull_policy: never
-    build: { context: ., target: python }
+    build: { context: .., dockerfile: deploy/Dockerfile, target: python }
     command: ["python", "-m", "deploy.inference_smoke"]
     networks: [inference]
     read_only: true
@@ -41,7 +41,7 @@ services:
     security_opt: [no-new-privileges:true]
     volumes:
       - type: bind
-        source: ./deploy/inference_smoke.py
+        source: ./inference_smoke.py
         target: /app/deploy/inference_smoke.py
         read_only: true
         bind: { create_host_path: false }

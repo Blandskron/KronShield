@@ -6,7 +6,7 @@ from contracts.export import specification
 
 
 def test_versioned_contract_matches_and_describes_cursor_and_problem():
-    contract_path = Path(__file__).resolve().parents[1] / "contracts" / "openapi-v1.json"
+    contract_path = Path(__file__).resolve().parents[2] / "contracts" / "openapi-v1.json"
     schema = json.loads(contract_path.read_text(encoding="utf-8"))
     # The publishing workflow checks the complete serialized contract on the pinned generator.
     current = specification()

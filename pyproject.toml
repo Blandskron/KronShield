@@ -32,7 +32,9 @@ api = ["cryptography>=44", "fastapi>=0.120,<1", "PyJWT[crypto]>=2.10,<3", "uvico
 dev = ["flake8>=7,<8", "pytest>=8,<10"]
 
 [tool.setuptools]
+package-dir = {"" = "backend"}
 packages = ["adapters", "adapters.api", "application", "cli", "core", "domain", "gpt", "infra", "reports"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["backend/tests"]
+pythonpath = ["backend", "."]
