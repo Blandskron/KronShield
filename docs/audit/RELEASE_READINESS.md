@@ -56,7 +56,7 @@ Siguiendo `AGENTS.md` (regla #6) y `BLK-ENG-001` (`blandskron-git-release`):
 
 1. **`KF-T14` (`F02` — Ensayo de respaldo y restauración):** ejecutar en un entorno piloto Docker Compose aislado el procedimiento de [docs/OPERATIONS.md](../OPERATIONS.md) aplicando `withdrawals.csv` + `dsar_tombstones.csv` y registrando RPO/RTO y SHA-256.
 2. **`KF-T15` (`ORG-001`–`ORG-007`):** obtener firmas formales de Dirección, Legal y DPO en [GOVERNANCE_TRACKER.md](../compliance/GOVERNANCE_TRACKER.md) antes de tratar datos personales reales en producción.
-3. **Actualización recomendada de contenedor (`Dockerfile`):** migrar la imagen base [Dockerfile](../../Dockerfile#L15) de `python:3.10-slim` (EOL) a `python:3.14-slim` fijada por digest SHA-256 para incorporar `dnspython 2.9.2` también en producción (requiere aprobación humana previa por ser cambio de infraestructura crítica).
+3. **Actualización recomendada de contenedor (`deploy/Dockerfile`):** migrar la imagen base [deploy/Dockerfile](../../deploy/Dockerfile#L15) de `python:3.10-slim` (EOL) a `python:3.14-slim` fijada por digest SHA-256 para incorporar `dnspython 2.9.2` también en producción (requiere aprobación humana previa por ser cambio de infraestructura crítica).
 4. **Etiquetado SemVer (solo tras aprobación explícita del mantenedor):**
    ```bash
    git switch main

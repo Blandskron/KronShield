@@ -12,7 +12,7 @@ Verificar cumplimiento real de BLK-ENG-001 y KronForge al cierre de cada ciclo.
 # Procedimiento
 1. Inspeccionar ramas activas, PR recientes, estado de workflows CI, `docs/engineering/skills-manifest.json` y controles remotos.
 2. Clasificar cada control como `conforme`, `parcial`, `incumple`, `no verificable` o `no aplica`.
-3. Ejecutar `npx kronforge validate && npx kronforge score` y actualizar `docs/audit/QUALITY_GATES.md` / `docs/engineering/adoption-report.md`.
+3. Verificar gates vigentes y actualizar `docs/audit/RELEASE_READINESS.md`.
 
 # Prohibiciones
 - No declarar cumplimiento automatizado inexistente; registrar toda brecha con control compensatorio.
@@ -21,5 +21,5 @@ Verificar cumplimiento real de BLK-ENG-001 y KronForge al cierre de cada ciclo.
 - Informe con hallazgos, responsable, prioridad y remediación publicado.
 
 # Referencias locales
-- `docs/engineering/adoption-report.md`
-- `docs/audit/QUALITY_GATES.md`
+- `docs/audit/RELEASE_READINESS.md`
+- `docs/engineering/git-flow.md`

@@ -228,7 +228,7 @@ El denominador incluye solo los controles detectados o evaluados con datos compl
 
 ## Importar SARIF en Yellow Team
 
-Selecciona Yellow Team en el proyecto y abre un plan revisado. Elige un activo propio y el informe preparado en CI. KronShield presenta el productor y su versión, el repositorio y la revisión al aprobador. Revisa que correspondan al activo y al informe de CI antes de aprobar. Después, el solicitante carga los mismos bytes. Ambos actores pueden consultar las ubicaciones importadas mientras el permiso siga vigente. [Ejemplo sintético](../tests/fixtures/yellow-sarif-2.1.0.json)
+Selecciona Yellow Team en el proyecto y abre un plan revisado. Elige un activo propio y el informe preparado en CI. KronShield presenta el productor y su versión, el repositorio y la revisión al aprobador. Revisa que correspondan al activo y al informe de CI antes de aprobar. Después, el solicitante carga los mismos bytes. Ambos actores pueden consultar las ubicaciones importadas mientras el permiso siga vigente. [Ejemplo sintético](../backend/tests/fixtures/yellow-sarif-2.1.0.json)
 
 El perfil admite SARIF 2.1.0 en UTF-8, hasta 1 MiB, con una ejecución, un productor en `tool.driver`, una entrada en `versionControlProvenance` y hasta 500 resultados. El repositorio se identifica con una URI HTTPS y la revisión con un hash Git completo de 40 o 64 caracteres hexadecimales en minúscula. Cada resultado contiene `ruleId`, `message.text` y una única ubicación física con una ruta relativa ASCII. Se admiten `level` y una región opcional con `startLine` y `endLine`. El campo `$schema` es opcional y admite los identificadores fijados en el lector. [Especificación SARIF 2.1.0 de OASIS](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
 

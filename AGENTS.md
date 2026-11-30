@@ -9,7 +9,6 @@
 | Backend, API, CLI y migraciones | Python `>=3.10`, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Typer, PostgreSQL 17 | `uv` (`pyproject.toml`, `uv.lock`) | `backend/` (`adapters/`, `application/`, `cli/`, `core/`, `domain/`, `gpt/`, `infra/`, `reports/`, `migrations/`, `tests/`, `integration/`, `scripts/`) |
 | Frontend Web | React 19, TypeScript 5.9, Vite 8, TanStack Query, Tailwind CSS 4 | Node `24` + `npm` (`frontend/package-lock.json`) | `frontend/` |
 | Despliegue local e inferencia optativa | Docker Compose, Nginx unprivileged, `llama.cpp` (`Qwen2.5-1.5B-Instruct` GGUF, SHA-256 verificado, red `internal: true`) | Docker Compose | `deploy/` (`Dockerfile`, `compose*.yaml`, `gateway.conf`, `pilot.py`) |
-| Gobernanza de ingeniería | KronForge `v3.5.0` (perfil `opensource` + pack `spec-driven`) | `npx kronforge` | `.kronforge/` |
 
 ## 2. Comandos reales verificados
 
@@ -27,11 +26,6 @@ uv run --no-sync python -m contracts.export --check
 npm --prefix frontend run contract
 npm --prefix frontend run build
 npm --prefix frontend test
-
-# Gobernanza KronForge
-npx kronforge doctor
-npx kronforge validate
-npx kronforge score
 ```
 
 ## 3. Reglas obligatorias para agentes
@@ -45,11 +39,9 @@ npx kronforge score
 
 ## 4. Mapa documental para lectura profunda
 
-- Permisos y archivos protegidos: [docs/agent/PERMISSIONS.md](docs/agent/PERMISSIONS.md)
-- Ejecución local y depuración: [docs/agent/RUNBOOK.md](docs/agent/RUNBOOK.md)
-- Estrategia de pruebas y gates: [docs/agent/TESTS.md](docs/agent/TESTS.md)
-- Reglas de seguridad para agentes: [docs/agent/SECURITY.md](docs/agent/SECURITY.md)
-- Decisiones arquitectónicas (ADRs): [docs/adr/README.md](docs/adr/README.md)
+- Desarrollo, arquitectura y pruebas: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) · [docs/adr/README.md](docs/adr/README.md)
+- Operación, Docker Compose y recuperación: [docs/OPERATIONS.md](docs/OPERATIONS.md)
+- Seguridad y divulgación responsable: [SECURITY.md](SECURITY.md)
 - Acta de cierre y Release Readiness: [docs/audit/RELEASE_READINESS.md](docs/audit/RELEASE_READINESS.md)
 - Privacidad y cumplimiento: [docs/compliance/GOVERNANCE_TRACKER.md](docs/compliance/GOVERNANCE_TRACKER.md) · [docs/compliance/DPIA_ISO29134.md](docs/compliance/DPIA_ISO29134.md) · [docs/compliance/INCIDENT_RESPONSE_SOP.md](docs/compliance/INCIDENT_RESPONSE_SOP.md)
 - Estándar Git Flow y skills: [docs/engineering/git-flow.md](docs/engineering/git-flow.md) · [docs/engineering/skills-manifest.json](docs/engineering/skills-manifest.json)
