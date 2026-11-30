@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KronShield — Intelligent Cybersecurity · By BLANDSKRON</title>
+  <meta name="description" content="Plataforma open source offline de ciberseguridad ética: gestión de autorizaciones, revisión de alcance, 9 especialidades defensivas, PostgreSQL 17 con 100% RLS y privacidad por diseño." />
+  <link rel="icon" type="image/svg+xml" href="frontend/src/assets/kronshield-favicon.svg" />
+  <style>
+    :root {
+      --bg: #090b12;
+      --bg-elev: #111524;
+      --bg-card: #151a2d;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(124, 58, 237, 0.45);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --purple: #7c3aed;
+      --purple-deep: #4a148c;
+      --cyan: #22d3ee;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --radius: 14px;
+      --max-w: 1180px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 460px at 15% -5%, rgba(124, 58, 237, 0.22), transparent 60%),
+        radial-gradient(760px 420px at 88% 4%, rgba(34, 211, 238, 0.12), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    code, pre {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .container { width: 100%; max-width: var(--max-w); margin: 0 auto; padding: 0 24px; }
+
+    /* Navbar */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(9, 11, 18, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 70px; gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { height: 34px; width: auto; }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 0.94rem; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 0.94rem;
+      border: 1px solid var(--border); cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--purple), var(--purple-deep));
+      border-color: rgba(167, 139, 250, 0.4);
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(124, 58, 237, 0.28);
+    }
+    .btn-secondary { background: rgba(255, 255, 255, 0.04); color: var(--text); }
+    .btn-secondary:hover { border-color: var(--border-strong); background: rgba(124, 58, 237, 0.12); }
+
+    /* Hero */
+    .hero { padding: 84px 0 64px; text-align: center; }
+    .badges {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 13px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      background: rgba(124, 58, 237, 0.14); border: 1px solid rgba(124, 58, 237, 0.35); color: #ddd6fe;
+    }
+    .badge.green { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+    .badge.cyan { background: rgba(34, 211, 238, 0.12); border-color: rgba(34, 211, 238, 0.35); color: #67e8f9; }
+    .hero h1 {
+      font-size: clamp(2.2rem, 5vw, 3.6rem);
+      line-height: 1.12; letter-spacing: -0.03em; font-weight: 800;
+      max-width: 860px; margin: 0 auto 20px;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, #c4b5fd, var(--cyan));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p {
+      font-size: 1.12rem; color: var(--muted); max-width: 720px; margin: 0 auto 32px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 44px; }
+
+    /* Stats strip */
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+      max-width: 920px; margin: 0 auto;
+    }
+    .stat {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 16px; text-align: center;
+    }
+    .stat strong { display: block; font-size: 1.55rem; color: #fff; letter-spacing: -0.02em; }
+    .stat span { font-size: 0.84rem; color: var(--muted); }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    .section-head { text-align: center; max-width: 720px; margin: 0 auto 44px; }
+    .section-head h2 { font-size: clamp(1.65rem, 3vw, 2.3rem); margin-bottom: 10px; letter-spacing: -0.02em; }
+    .section-head p { color: var(--muted); font-size: 1.02rem; }
+
+    /* Screenshot Showcase */
+    .tabs {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 24px;
+    }
+    .tab {
+      background: var(--bg-elev); color: var(--muted); border: 1px solid var(--border);
+      padding: 9px 15px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    .tab[aria-selected="true"] {
+      background: rgba(124, 58, 237, 0.22); border-color: var(--purple); color: #fff;
+    }
+    .showcase-frame {
+      background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 18px;
+      overflow: hidden; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+    .showcase-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px; background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--border);
+      font-size: 0.86rem; color: var(--muted);
+    }
+    .dots { display: flex; gap: 7px; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(148, 163, 184, 0.35); display: block; }
+    .showcase-img-wrap {
+      background: #06080f; display: flex; justify-content: center; align-items: flex-start;
+      max-height: 620px; overflow: auto;
+    }
+    .showcase-img-wrap img { width: 100%; height: auto; object-fit: contain; }
+    .showcase-img-wrap.mobile img { max-width: 390px; margin: 20px auto; border-radius: 16px; border: 1px solid var(--border); }
+    .showcase-caption {
+      padding: 16px 20px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 0.92rem; color: var(--muted);
+    }
+
+    /* Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px; transition: border-color 0.15s ease;
+    }
+    .card:hover { border-color: var(--border-strong); }
+    .card h3 { font-size: 1.05rem; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .card p { color: var(--muted); font-size: 0.92rem; }
+    .tag {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 3px 8px; border-radius: 6px; background: rgba(124, 58, 237, 0.2); color: #ddd6fe;
+    }
+
+    /* Quickstart */
+    .code-box {
+      background: #06080f; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 22px; max-width: 820px; margin: 0 auto; position: relative; overflow-x: auto;
+    }
+    .code-box pre { font-size: 0.88rem; color: #e2e8f0; line-height: 1.7; }
+    .copy-btn {
+      position: absolute; top: 14px; right: 14px; padding: 6px 12px; font-size: 0.8rem;
+      background: rgba(124, 58, 237, 0.2); border: 1px solid var(--border-strong); color: #fff; border-radius: 8px; cursor: pointer;
+    }
+
+    /* Architecture tree */
+    .arch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border); padding: 36px 0 48px; color: var(--muted); font-size: 0.9rem;
+    }
+    .footer-inner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 900px) {
+      .grid-3, .arch-grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#inicio" aria-label="KronShield inicio">
+        <img src="frontend/src/assets/kronshield-lockup.svg" alt="KronShield — Intelligent Cybersecurity" />
+      </a>
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a href="#capturas">Capturas</a>
+        <a href="#especialidades">Especialidades</a>
+        <a href="#seguridad">Seguridad &amp; RLS</a>
+        <a href="#arquitectura">Arquitectura</a>
+        <a href="#inicio-rapido">Inicio rápido</a>
+      </nav>
+      <a class="btn btn-primary" href="https://github.com/Blandskron/KronShield" target="_blank" rel="noopener noreferrer">
+        Ver en GitHub
+      </a>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <section class="hero">
+      <div class="container">
+        <div class="badges">
+          <span class="badge">Open Source · MIT · BLANDSKRON</span>
+          <span class="badge green">execution: disabled por diseño</span>
+          <span class="badge cyan">PostgreSQL 17 · 100% Force RLS</span>
+        </div>
+        <h1>Ciberseguridad ética, <span>offline y responsable por diseño</span></h1>
+        <p>
+          <strong>KronShield</strong> centraliza mandatos de autorización cifrados, revisión determinista de alcance,
+          análisis de evidencias en <strong>9 especialidades defensivas</strong> y cumplimiento de privacidad
+          (ISO/IEC 29184, TS 27560, DSAR y DLP), sin ejecutar ataques activos contra objetivos remotos.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#inicio-rapido">Desplegar piloto local</a>
+          <a class="btn btn-secondary" href="#capturas">Explorar capturas reales</a>
+          <a class="btn btn-secondary" href="https://github.com/Blandskron/KronShield/blob/main/docs/audit/RELEASE_READINESS.md" target="_blank" rel="noopener noreferrer">Acta de Release Readiness</a>
+        </div>
+
+        <div class="stats" aria-label="Métricas verificadas">
+          <div class="stat"><strong>9 / 9</strong><span>Especialidades offline cableadas</span></div>
+          <div class="stat"><strong>534+</strong><span>Pruebas Python &amp; 22 Playwright</span></div>
+          <div class="stat"><strong>&lt; 1 ms</strong><span>Latencia p95 determinista (F03)</span></div>
+          <div class="stat"><strong>8 / 8</strong><span>Checks CI/CD &amp; 0 CVEs</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capturas">
+      <div class="container">
+        <div class="section-head">
+          <h2>Recorrido real de la plataforma</h2>
+          <p>Capturas directas de la interfaz React 19 + TypeScript validada con Playwright y 0 violaciones WCAG 2.2 AA.</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Flujos de KronShield">
+          <button class="tab" role="tab" aria-selected="true" data-shot="0">1. Acceso &amp; Privacidad</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="1">2. Dashboard</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="2">3. Planificador de alcance</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="3">4. Análisis Yellow &amp; Gold</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="4">5. Centro de privacidad</button>
+          <button class="tab" role="tab" aria-selected="false" data-shot="5">6. Vista móvil (WCAG)</button>
+        </div>
+
+        <div class="showcase-frame">
+          <div class="showcase-bar">
+            <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span id="shot-path">docs/screenshots/01-login-privacy.png</span>
+            <a id="shot-open" href="docs/screenshots/01-login-privacy.png" target="_blank" rel="noopener noreferrer">Abrir imagen ↗</a>
+          </div>
+          <div id="shot-wrap" class="showcase-img-wrap">
+            <img id="shot-img" src="docs/screenshots/01-login-privacy.png" alt="Pantalla de acceso de KronShield con aviso de privacidad ISO/IEC 29184" />
+          </div>
+          <div class="showcase-caption">
+            <span id="shot-desc">Inicio de sesión con aviso de privacidad por capas (ISO/IEC 29184:2020) visible antes de autenticar.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="especialidades">
+      <div class="container">
+        <div class="section-head">
+          <h2>9 especialidades defensivas offline</h2>
+          <p>Todas operan sobre evidencias autorizadas con trazabilidad SHA-256, contrato OpenAPI v1 y revisión humana obligatoria antes de publicar informes.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card"><h3><span class="tag">White</span> Arbitraje de alcance</h3><p>Actas de revisión de alcance v1 a partir de mandatos aprobados y activos verificados.</p></article>
+          <article class="card"><h3><span class="tag">Red</span> Capturas HTTP</h3><p>Evaluación offline determinista de pares de captura XSS/SQLi con línea base comparable.</p></article>
+          <article class="card"><h3><span class="tag">Blue</span> Triaje de eventos</h3><p>Evaluación reproducible de lotes de eventos <code>identity-audit</code> sin expresiones arbitrarias.</p></article>
+          <article class="card"><h3><span class="tag">Purple</span> Matriz de cobertura</h3><p>Contraste de controles y ventanas UTC distinguiendo detectado, no detectado y sin datos.</p></article>
+          <article class="card"><h3><span class="tag">Yellow</span> Revisión SARIF</h3><p>Mapeo versionado de ubicaciones SARIF 2.1.0 hacia OWASP ASVS 5.0.0 y NIST SSDF 1.1.</p></article>
+          <article class="card"><h3><span class="tag">Orange</span> Aprendizaje seguro</h3><p>Fichas de capacitación y rúbricas desidentificadas mediante redacción DLP obligatoria.</p></article>
+          <article class="card"><h3><span class="tag">Green</span> Remediación</h3><p>Comparación inmutable antes/después por activo y analizador para acreditar mejoras.</p></article>
+          <article class="card"><h3><span class="tag">Black</span> Continuidad tabletop</h3><p>Máquina de estados en memoria para simular recuperación y validar RTO sin tocar producción.</p></article>
+          <article class="card"><h3><span class="tag">Gold</span> Resumen de riesgo</h3><p>Agregación determinista de decisiones aprobadas agrupadas por NIST CSF 2.0.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="seguridad">
+      <div class="container">
+        <div class="section-head">
+          <h2>Seguridad, privacidad y cumplimiento integrados</h2>
+          <p>Diseñado bajo defensa en profundidad, mínimo privilegio y controles verificados automáticamente en cada PR.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Multi-tenant con 100% Force RLS</h3>
+            <p>Todas las tablas del esquema <code>pentest_agent</code> (migraciones <code>0001</code>–<code>0023</code>) aplican <code>ENABLE</code> y <code>FORCE ROW LEVEL SECURITY</code> verificado en vivo contra PostgreSQL 17.</p>
+          </article>
+          <article class="card">
+            <h3>Cifrado y bitácora encadenada</h3>
+            <p>Mandatos PDF y proyecciones cifrados con AES-256-GCM y rotación por <code>key_id</code>, más bitácora append-only <code>security_audit_event</code> encadenada por SHA-256.</p>
+          </article>
+          <article class="card">
+            <h3>Privacidad ISO 29184 · TS 27560 · DSAR</h3>
+            <p>Avisos de privacidad versionados, recibos de consentimiento revocables, exportación de portabilidad, supresión por tombstone y motor DLP determinista.</p>
+          </article>
+          <article class="card">
+            <h3>Inferencia local air-gapped</h3>
+            <p>Soporte optativo para <code>llama.cpp</code> (<code>Qwen2.5-1.5B-Instruct</code>) en red Docker <code>internal: true</code> sin internet, con verificación SHA-256 de pesos y etiquetado EU AI Act Art. 50.</p>
+          </article>
+          <article class="card">
+            <h3>Supply Chain &amp; DevSecOps</h3>
+            <p>Pipeline CI con <code>bandit</code>, <code>pip-audit --strict</code>, SBOM CycloneDX, <code>npm audit</code>, <code>gitleaks</code>, <code>oasdiff</code> y matriz Windows/Ubuntu × Python 3.10/3.14.</p>
+          </article>
+          <article class="card">
+            <h3>Accesibilidad WCAG 2.2 AA</h3>
+            <p>Interfaz React 19 + Tailwind CSS 4 auditada con <code>@axe-core/playwright</code> en viewports de 320 px a 1440 px con navegación completa por teclado.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="arquitectura">
+      <div class="container">
+        <div class="section-head">
+          <h2>Estructura modular del repositorio</h2>
+          <p>Reorganizado en 6 directorios claros separando aplicación, web, despliegue local y contrato compartido.</p>
+        </div>
+        <div class="arch-grid">
+          <div class="code-box" style="max-width:none; margin:0;">
+<pre>KronShield/
+├── backend/       # FastAPI, Typer CLI, Clean Architecture, Alembic y tests
+├── frontend/      # React 19, TypeScript 5.9, Vite 8 y Playwright
+├── deploy/        # Dockerfile, compose*.yaml, gateway.conf y pilot.py
+├── contracts/     # Contrato OpenAPI v1 compartido (backend ↔ frontend)
+├── config/        # Configuración local por defecto (config.yaml)
+└── docs/          # Desarrollo, operación, cumplimiento, ADRs y capturas</pre>
+          </div>
+          <div class="card" style="display:flex; flex-direction:column; justify-content:center; gap:12px;">
+            <h3>Stack verificado</h3>
+            <p><strong>Backend:</strong> Python 3.10+, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Typer, PostgreSQL 17, <code>uv</code>.</p>
+            <p><strong>Frontend:</strong> React 19, TypeScript 5.9, Vite 8, TanStack Query, Tailwind CSS 4, Playwright + axe-core.</p>
+            <p><strong>Despliegue local:</strong> Docker Compose, Nginx unprivileged con CSP/HSTS, Redis con autenticación, SeaweedFS y <code>llama.cpp</code> optativo.</p>
+            <p><strong>Estándares:</strong> BLANDSKRON <code>BLK-ENG-001</code> v1.0 (Perfil A) · OWASP ASVS 5.0.0 · NIST SSDF 1.1 · NIST CSF 2.0.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="inicio-rapido">
+      <div class="container">
+        <div class="section-head">
+          <h2>Inicio rápido en local</h2>
+          <p>Levanta el piloto completo aislado con Docker Compose en segundos y accede en <code>http://localhost:8080</code>.</p>
+        </div>
+        <div class="code-box">
+          <button class="copy-btn" type="button" id="copy-cmd">Copiar</button>
+<pre id="quickstart-code">git clone https://github.com/Blandskron/KronShield.git
+cd KronShield
+
+# Levantar stack completo local (PostgreSQL 17, Redis, SeaweedFS, API y Gateway)
+docker compose -f deploy/compose.yaml up --build -d --wait
+
+# Obtener el código de primer acceso para crear el administrador inicial
+docker compose -f deploy/compose.yaml exec -T api cat /run/pilot/bootstrap</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>KronShield</strong> · Open Source MIT © BLANDSKRON</div>
+      <div class="footer-links">
+        <a href="https://github.com/Blandskron/KronShield" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/Blandskron/KronShield/blob/main/docs/DEVELOPMENT.md" target="_blank" rel="noopener noreferrer">Desarrollo</a>
+        <a href="https://github.com/Blandskron/KronShield/blob/main/docs/OPERATIONS.md" target="_blank" rel="noopener noreferrer">Operación</a>
+        <a href="https://github.com/Blandskron/KronShield/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Seguridad</a>
+        <a href="https://github.com/Blandskron/KronShield/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const shots = [
+      {
+        src: "docs/screenshots/01-login-privacy.png",
+        alt: "Pantalla de acceso de KronShield con aviso de privacidad ISO/IEC 29184",
+        desc: "Inicio de sesión con aviso de privacidad por capas (ISO/IEC 29184:2020) visible antes de autenticar.",
+        mobile: false
+      },
+      {
+        src: "docs/screenshots/02-dashboard-overview.png",
+        alt: "Dashboard principal de KronShield mostrando organización, proyecto y estado activo",
+        desc: "Panel principal con contexto de organización/proyecto, inventario, autorizaciones y selector de especialidad.",
+        mobile: false
+      },
+      {
+        src: "docs/screenshots/03-scope-planner.png",
+        alt: "Planificador de alcance offline de KronShield",
+        desc: "Planificador determinista de alcance con validación de mandatos aprobados y ejecución remota deshabilitada.",
+        mobile: false
+      },
+      {
+        src: "docs/screenshots/04-offline-analysis-yellow-gold.png",
+        alt: "Revisión humana de análisis offline Yellow Team ASVS/SSDF y Gold Team NIST CSF 2.0",
+        desc: "Conclusiones estructuradas de Yellow Team (OWASP ASVS 5.0.0 / NIST SSDF 1.1) y Gold Team (NIST CSF 2.0) listas para decisión humana.",
+        mobile: false
+      },
+      {
+        src: "docs/screenshots/05-privacy-center.png",
+        alt: "Centro de privacidad de KronShield con consentimientos TS 27560 y solicitudes DSAR",
+        desc: "Gestión de consentimientos revocables (ISO/IEC TS 27560) y solicitudes ARCO/DSAR (exportación y supresión).",
+        mobile: false
+      },
+      {
+        src: "docs/screenshots/06-mobile-responsive.png",
+        alt: "Vista móvil responsive de KronShield verificada en 390px sin violaciones WCAG 2.2 AA",
+        desc: "Diseño responsive accesible verificado con @axe-core/playwright desde 320 px hasta 1440 px.",
+        mobile: true
+      }
+    ];
+
+    const tabs = document.querySelectorAll(".tab");
+    const img = document.getElementById("shot-img");
+    const wrap = document.getElementById("shot-wrap");
+    const pathEl = document.getElementById("shot-path");
+    const openEl = document.getElementById("shot-open");
+    const descEl = document.getElementById("shot-desc");
+
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.shot);
+        const s = shots[idx];
+        tabs.forEach((t) => t.setAttribute("aria-selected", String(t === btn)));
+        img.src = s.src;
+        img.alt = s.alt;
+        pathEl.textContent = s.src;
+        openEl.href = s.src;
+        descEl.textContent = s.desc;
+        wrap.classList.toggle("mobile", s.mobile);
+      });
+    });
+
+    document.getElementById("copy-cmd").addEventListener("click", async (e) => {
+      const text = document.getElementById("quickstart-code").textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        e.target.textContent = "Copiado";
+        setTimeout(() => { e.target.textContent = "Copiar"; }, 1800);
+      } catch {
+        e.target.textContent = "Error al copiar";
+      }
+    });
+  </script>
+</body>
+</html>
