@@ -32,5 +32,5 @@ Incluye en tu reporte:
 ## Límites de seguridad y uso responsable
 
 - La ejecución activa contra objetivos remotos está **deshabilitada por diseño** en el piloto actual (`execution: disabled`).
-- No ejecutes pruebas contra activos de terceros sin autorización legal previa verificable (ver [docs/planning/SECURITY_MODEL.md](docs/planning/SECURITY_MODEL.md) y [docs/compliance/INCIDENT_RESPONSE_SOP.md](docs/compliance/INCIDENT_RESPONSE_SOP.md)).
+- No ejecutes pruebas contra activos de terceros sin autorización legal previa verificable (ver [docs/compliance/INCIDENT_RESPONSE_SOP.md](docs/compliance/INCIDENT_RESPONSE_SOP.md) y [docs/compliance/GOVERNANCE_TRACKER.md](docs/compliance/GOVERNANCE_TRACKER.md)).
 - Nunca subas archivos `.env`, claves de documentos (`document-key`), volcados de base de datos ni datos personales reales al repositorio.

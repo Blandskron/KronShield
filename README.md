@@ -6,15 +6,13 @@
 
 Open Source · By BLANDSKRON
 
-Piloto offline para gestionar autorizaciones, revisar alcance y analizar respuestas HTTP guardadas. La API, la web y la CLI comparten las simulaciones guardadas y sus informes. La ejecución activa está deshabilitada.
+Plataforma open source offline para gestionar autorizaciones, revisar alcance y analizar evidencias en 9 especialidades defensivas (White, Red, Blue, Purple, Yellow, Orange, Green, Black y Gold) con aislamiento multi-tenant PostgreSQL 17 (100% RLS), cumplimiento de privacidad (ISO 29184 / TS 27560 / DSAR / DLP) e inferencia local optativa (`llama.cpp`). **La ejecución activa contra objetivos remotos está deshabilitada por diseño (`execution: disabled`).**
 
-- [Estado y tareas del proyecto](docs/STATUS.md)
 - [Desarrollo y pruebas](docs/DEVELOPMENT.md)
 - [Operación, copias y restauración](docs/OPERATIONS.md)
-- [Arquitectura y planificación](docs/planning/README.md)
-- [Roadmap](ROADMAP.md)
-- [Guía de marca](docs/BRAND_GUIDELINES.md)
-- [Sistema de diseño](docs/DESIGN_SYSTEM.md)
+- [Acta de cierre y Release Readiness](docs/audit/RELEASE_READINESS.md)
+- [Gobernanza de privacidad y cumplimiento](docs/compliance/GOVERNANCE_TRACKER.md)
+- [Política de seguridad](SECURITY.md) · [Historial de cambios](CHANGELOG.md) · [Estándar Git Flow](docs/engineering/git-flow.md)
 
 ## Piloto en Docker Compose
 
@@ -91,15 +89,11 @@ python main.py report generate --input ruta/al/resultado.json
 
 Con `--with-ai --confirm-external-ai` (o `PENTEST_AGENT_ALLOW_EXTERNAL_AI=1`), la CLI redacta automáticamente PII y secretos detectables en el tipo y detalle de los hallazgos (excluyendo `payload`) y los envía a Groq (EE. UU.) para añadir un resumen marcado conforme al EU AI Act Art. 50. Configura `GROQ_API_KEY` en el entorno o en el archivo `.env` del directorio de configuración. El modelo se configura en la sección `llm` o mediante `GROQ_MODEL`.
 
-## Esquema PostgreSQL
+## Esquema PostgreSQL y API
 
-El backend usa migraciones Alembic para identidad, aislamiento, inventario, autorizaciones, simulación, importación y cuentas del piloto. Consulta la [preparación de PostgreSQL](docs/planning/DATABASE_DESIGN.md#ejecutar-la-migración-inicial). `audit save` usa SQLite local.
+El backend utiliza migraciones Alembic (`0001`–`0023`) con `ENABLE` y `FORCE ROW LEVEL SECURITY` en el esquema `pentest_agent` (catalogado en [docs/compliance/schema-pii-catalog.yaml](docs/compliance/schema-pii-catalog.yaml)). `audit save` utiliza SQLite local.
 
-## API de autenticación
-
-La API ofrece inicio de sesión web OIDC y un contexto de acceso para clientes CLI. Consulta la [configuración del proveedor y los permisos de proyecto](docs/planning/API_SPEC.md#configurar-la-autenticación-de-task-012).
-
-La API también gestiona inventario y autorizaciones revisadas, con almacenamiento cifrado de documentos. Consulta las [rutas, permisos y requisitos de configuración](docs/planning/API_SPEC.md#inventario-y-autorizaciones-de-task-013).
+La API ofrece inicio de sesión web OIDC y piloto local, control de acceso RBAC por organización y proyecto, gestión de inventario, mandatos PDF cifrados con AES-256-GCM, análisis offline y portales de privacidad/DSAR. Consulta [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) y [docs/OPERATIONS.md](docs/OPERATIONS.md) para despliegue y variables de entorno.
 
 ## Resultados históricos
 

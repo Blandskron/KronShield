@@ -49,9 +49,10 @@ npx kronforge score
 - Ejecución local y depuración: [docs/agent/RUNBOOK.md](docs/agent/RUNBOOK.md)
 - Estrategia de pruebas y gates: [docs/agent/TESTS.md](docs/agent/TESTS.md)
 - Reglas de seguridad para agentes: [docs/agent/SECURITY.md](docs/agent/SECURITY.md)
-- Estado actual y roadmaps: [docs/STATUS.md](docs/STATUS.md) · [ROADMAP.md](ROADMAP.md) · [docs/adr/README.md](docs/adr/README.md)
-- Privacidad, cumplimiento y auditoría KronForge: [docs/compliance/README.md](docs/compliance/README.md) · [docs/audit/AUDIT_REPORT.md](docs/audit/AUDIT_REPORT.md)
-- Estándar Git Flow y adopción: [docs/engineering/git-flow.md](docs/engineering/git-flow.md) · [docs/engineering/skills-manifest.json](docs/engineering/skills-manifest.json) · [docs/engineering/adoption-report.md](docs/engineering/adoption-report.md)
+- Decisiones arquitectónicas (ADRs): [docs/adr/README.md](docs/adr/README.md)
+- Acta de cierre y Release Readiness: [docs/audit/RELEASE_READINESS.md](docs/audit/RELEASE_READINESS.md)
+- Privacidad y cumplimiento: [docs/compliance/GOVERNANCE_TRACKER.md](docs/compliance/GOVERNANCE_TRACKER.md) · [docs/compliance/DPIA_ISO29134.md](docs/compliance/DPIA_ISO29134.md) · [docs/compliance/INCIDENT_RESPONSE_SOP.md](docs/compliance/INCIDENT_RESPONSE_SOP.md)
+- Estándar Git Flow y skills: [docs/engineering/git-flow.md](docs/engineering/git-flow.md) · [docs/engineering/skills-manifest.json](docs/engineering/skills-manifest.json)
 
 ## 5. Gobernanza Git Flow (`BLK-ENG-001` v1.0 — Perfil A)
 

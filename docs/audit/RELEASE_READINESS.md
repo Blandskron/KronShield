@@ -44,7 +44,7 @@
 | **QG-KF-04** PostgreSQL 17, migraciones `0001`–`0023` y RLS | **SUPERADO** | `postgres` + `pilot` verdes; `test_pii_catalog_and_rls_enforcement` (`PRIV-001` / `PRIV-029`) ejecutado en vivo |
 | **QG-KF-05** E2E Playwright, WCAG 2.2 AA y CSP | **SUPERADO** | `shell.spec.ts`, `privacy.spec.ts`, `yellow-analysis.spec.ts` y `pilot.spec.ts` verdes con 0 violaciones axe-core |
 | **QG-KF-06** Seguridad CI (`bandit`, `pip-audit`, `npm audit`, `gitleaks`, SBOM) | **SUPERADO** | `security-compliance` verde en Python 3.14 (`dnspython 2.9.2`, 0 CVEs, 0 secretos, SBOM CycloneDX) |
-| **QG-KF-07** Rendimiento y capacidad (`F03`) | **SUPERADO** *(determinista)* | [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md): 1/5/20 sesiones `p95 <= 0.76 ms` (< 500 ms SLO), `<= 0.07 MiB` |
+| **QG-KF-07** Rendimiento y capacidad (`F03`) | **SUPERADO** *(determinista)* | `uv run --no-sync python scripts/benchmark_offline.py` → 1/5/20 sesiones: p95 `0.76 / 0.71 / 0.62 ms` (< 500 ms SLO), memoria pico `<= 0.07 MiB` |
 | **QG-KF-08** Ejecución activa (R1–R3) | **NO APLICABLE** | Deshabilitada por diseño (`execution: disabled`) |
 | **QG-KF-09** Go-Live Legal y Organizacional (`ORG-001`–`ORG-007`) | **PENDIENTE DE FIRMA HUMANA** | 7 obligaciones rastreadas en [GOVERNANCE_TRACKER.md](../compliance/GOVERNANCE_TRACKER.md) |
 
