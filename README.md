@@ -17,8 +17,8 @@ Plataforma open source offline para gestionar autorizaciones, revisar alcance y 
 ## Piloto en Docker Compose
 
 ```bash
-docker compose up --build -d --wait
-docker compose exec -T api cat /run/pilot/bootstrap
+docker compose -f deploy/compose.yaml up --build -d --wait
+docker compose -f deploy/compose.yaml exec -T api cat /run/pilot/bootstrap
 ```
 
 Abre [http://localhost:8080](http://localhost:8080/) y selecciona **Primer acceso**. Usa el código de un solo uso para crear el administrador de plataforma. En **Gestión**, crea las cuentas locales y asigna una cuenta distinta como administradora de cada organización. Con esa cuenta, registra un cliente y un proyecto. Asigna por separado los roles de operador y aprobador mediante las membresías de organización y proyecto.
@@ -26,19 +26,19 @@ Abre [http://localhost:8080](http://localhost:8080/) y selecciona **Primer acces
 El operador registra el activo, la evaluación y el mandato. El aprobador revisa la autorización. El planificador muestra el resultado de la simulación y sus motivos. Solo el gateway tiene puerto de host. PostgreSQL, Redis y el almacén de objetos tienen volúmenes persistentes. Los documentos de autorización se cifran y guardan en PostgreSQL. Conserva también el volumen de secretos al respaldar o recuperar la base. `docker compose down` conserva esos volúmenes. [Servicios de Docker Compose](https://docs.docker.com/reference/compose-file/services/)
 
 ```bash
-docker compose run --rm cli status
-docker compose run --rm cli auth login --username operador
-docker compose run --rm cli project organizations
-docker compose run --rm cli project list --org-id UUID_ORG
-docker compose run --rm cli lab seed --org-id UUID_ORG --project-id UUID_PROYECTO
-docker compose run --rm cli target list --org-id UUID_ORG --project-id UUID_PROYECTO
-docker compose run --rm cli assessment list --org-id UUID_ORG --project-id UUID_PROYECTO
-docker compose run --rm cli authorization list --org-id UUID_ORG --project-id UUID_PROYECTO
-docker compose run --rm cli plan create --org-id UUID_ORG --project-id UUID_PROYECTO --assessment-id UUID_EVALUACION --authorization-id UUID_AUTORIZACION --revision 1 --target-id UUID_ACTIVO
-docker compose run --rm cli auth logout
+docker compose -f deploy/compose.yaml run --rm cli status
+docker compose -f deploy/compose.yaml run --rm cli auth login --username operador
+docker compose -f deploy/compose.yaml run --rm cli project organizations
+docker compose -f deploy/compose.yaml run --rm cli project list --org-id UUID_ORG
+docker compose -f deploy/compose.yaml run --rm cli lab seed --org-id UUID_ORG --project-id UUID_PROYECTO
+docker compose -f deploy/compose.yaml run --rm cli target list --org-id UUID_ORG --project-id UUID_PROYECTO
+docker compose -f deploy/compose.yaml run --rm cli assessment list --org-id UUID_ORG --project-id UUID_PROYECTO
+docker compose -f deploy/compose.yaml run --rm cli authorization list --org-id UUID_ORG --project-id UUID_PROYECTO
+docker compose -f deploy/compose.yaml run --rm cli plan create --org-id UUID_ORG --project-id UUID_PROYECTO --assessment-id UUID_EVALUACION --authorization-id UUID_AUTORIZACION --revision 1 --target-id UUID_ACTIVO
+docker compose -f deploy/compose.yaml run --rm cli auth logout
 ```
 
-`plan create` y `plan show` devuelven JSON con `browser_url` para abrir el plan con una sesión web del mismo proyecto. Cada plan guardado ofrece un informe HTML descargable desde la web. También puedes exportarlo desde la CLI con `docker compose run --rm -T cli plan report --org-id UUID_ORG --project-id UUID_PROYECTO --plan-id UUID_PLAN > revision.html`. El informe conserva el hash y el resultado de la simulación registrada.
+`plan create` y `plan show` devuelven JSON con `browser_url` para abrir el plan con una sesión web del mismo proyecto. Cada plan guardado ofrece un informe HTML descargable desde la web. También puedes exportarlo desde la CLI con `docker compose -f deploy/compose.yaml run --rm -T cli plan report --org-id UUID_ORG --project-id UUID_PROYECTO --plan-id UUID_PLAN > revision.html`. El informe conserva el hash y el resultado de la simulación registrada.
 
 La CLI del piloto guarda una credencial revocable de una hora en un volumen dedicado. Para una API OIDC, define `PENTEST_AGENT_API_URL` con el origen HTTPS y proporciona un access token vigente mediante `PENTEST_AGENT_API_TOKEN`.
 
@@ -53,7 +53,7 @@ uv sync --locked --no-editable --no-dev
 uv run --no-sync pentest-agent --help
 ```
 
-Para usar `pentest-agent` desde otra carpeta, activa el entorno con `source .venv/bin/activate` en Bash o `.\.venv\Scripts\Activate.ps1` en PowerShell. Los ejemplos con `python main.py` siguen funcionando desde el repositorio.
+Para usar `pentest-agent` desde otra carpeta, activa el entorno con `source .venv/bin/activate` en Bash o `.\.venv\Scripts\Activate.ps1` en PowerShell. Los ejemplos con `python backend/main.py` siguen funcionando desde la raíz del repositorio.
 
 Para elegir un archivo de configuración desde cualquier carpeta, define `PENTEST_AGENT_CONFIG` con su ruta absoluta. Sin esa variable, la CLI busca `config/config.yaml` en el directorio de trabajo y después usa `%APPDATA%/pentest-agent/config.yaml` en Windows o `$XDG_CONFIG_HOME/pentest-agent/config.yaml` en Linux (`~/.config/pentest-agent/config.yaml` si no se define la variable). Si no hay archivo, aplica valores por defecto. El archivo `.env` opcional se lee desde el directorio de configuración seleccionado.
 

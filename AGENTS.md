@@ -6,9 +6,9 @@
 
 | Componente | Tecnología | Gestor / Runtime | Ubicación |
 |---|---|---|---|
-| Backend, API, CLI y migraciones | Python `>=3.10`, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Typer, PostgreSQL 17 | `uv` (`pyproject.toml`, `uv.lock`) | `domain/`, `application/`, `adapters/`, `infra/`, `cli/`, `reports/`, `migrations/` |
+| Backend, API, CLI y migraciones | Python `>=3.10`, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Typer, PostgreSQL 17 | `uv` (`pyproject.toml`, `uv.lock`) | `backend/` (`adapters/`, `application/`, `cli/`, `core/`, `domain/`, `gpt/`, `infra/`, `reports/`, `migrations/`, `tests/`, `integration/`, `scripts/`) |
 | Frontend Web | React 19, TypeScript 5.9, Vite 8, TanStack Query, Tailwind CSS 4 | Node `24` + `npm` (`frontend/package-lock.json`) | `frontend/` |
-| Inferencia local optativa | `llama.cpp` (`Qwen2.5-1.5B-Instruct` GGUF, SHA-256 verificado, red `internal: true`) | Docker Compose | `compose.inference.yaml`, `infra/local_inference.py` |
+| Despliegue local e inferencia optativa | Docker Compose, Nginx unprivileged, `llama.cpp` (`Qwen2.5-1.5B-Instruct` GGUF, SHA-256 verificado, red `internal: true`) | Docker Compose | `deploy/` (`Dockerfile`, `compose*.yaml`, `gateway.conf`, `pilot.py`) |
 | Gobernanza de ingeniería | KronForge `v3.5.0` (perfil `opensource` + pack `spec-driven`) | `npx kronforge` | `.kronforge/` |
 
 ## 2. Comandos reales verificados
@@ -16,11 +16,11 @@
 ```bash
 # Dependencias y pruebas Python (suite hermética sin red)
 uv sync --locked --no-editable --extra api --extra postgres
-uv run --no-sync python -m flake8 adapters application cli core domain gpt infra migrations reports tests integration main.py migrate.py --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
+uv run --no-sync python -m flake8 backend contracts deploy --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
 uv run --no-sync python -m pytest
 
 # Integración PostgreSQL 17 (requiere PENTEST_AGENT_TEST_POSTGRES_ADMIN_URL)
-uv run --no-sync python -m pytest integration
+uv run --no-sync python -m pytest backend/integration
 
 # Contrato OpenAPI v1 y Frontend
 uv run --no-sync python -m contracts.export --check
