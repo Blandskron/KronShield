@@ -28,12 +28,12 @@ Desde la raíz del repositorio, instala Python 3.10 o posterior, uv, Node.js 24 
 ```bash
 uv sync --locked --no-editable --extra api --extra postgres
 uv run --no-sync python -m pytest
-uv run --no-sync python -m flake8 adapters application cli core domain gpt infra migrations reports tests integration contracts deploy --select=E9,F63,F7,F82
+uv run --no-sync python -m flake8 backend contracts deploy --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
 npm --prefix frontend ci
 npm --prefix frontend run build
 ```
 
-La suite Python normal bloquea DNS y conexiones de red en el proceso de pruebas. El caso de enlaces simbólicos puede omitirse en Windows según los permisos de la cuenta. Los tests de PostgreSQL usan una base vacía y desechable. El fixture crea roles y aplica, revierte y reaplica las migraciones. Configura `PENTEST_AGENT_TEST_POSTGRES_ADMIN_URL` con un DSN `postgresql+psycopg://` de administrador de esa instancia y ejecuta `uv run --no-sync python -m pytest integration`.
+La suite Python normal bloquea DNS y conexiones de red en el proceso de pruebas. El caso de enlaces simbólicos puede omitirse en Windows según los permisos de la cuenta. Los tests de PostgreSQL usan una base vacía y desechable. El fixture crea roles y aplica, revierte y reaplica las migraciones. Configura `PENTEST_AGENT_TEST_POSTGRES_ADMIN_URL` con un DSN `postgresql+psycopg://` de administrador de esa instancia y ejecuta `uv run --no-sync python -m pytest backend/integration`.
 
 ## Contrato de API
 

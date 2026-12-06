@@ -10,12 +10,12 @@
 
 ## 2. Flujo de trabajo
 
-1. Crea una rama descriptiva desde `main` (`feat/...`, `fix/...`, `docs/...`, `chore/...`).
+1. Crea una rama descriptiva desde `main` (`feature/...`, `fix/...`, `docs/...`, `chore/...`, `security/...`, `test/...`) conforme a `BLK-ENG-001`.
 2. Lee [AGENTS.md](AGENTS.md) y [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) antes de modificar archivos protegidos o contratos.
 3. Implementa cambios pequeños, con pruebas basadas **exclusivamente en datos sintéticos**.
 4. Antes de abrir el Pull Request, ejecuta:
    ```bash
-   uv run --no-sync python -m flake8 adapters application cli core domain gpt infra migrations reports tests integration main.py migrate.py --select=E9,F63,F7,F82
+   uv run --no-sync python -m flake8 backend contracts deploy --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
    uv run --no-sync python -m pytest
    uv run --no-sync python -m contracts.export --check
    npm --prefix frontend run build
