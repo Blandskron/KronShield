@@ -205,7 +205,6 @@ def test_migration_0026_chain_of_custody_alignment():
     mig = (repo_root / "backend" / "migrations" / "versions" / "0026_chain_of_custody.py").read_text(encoding="utf-8")
     catalog = (repo_root / "docs" / "compliance" / "schema-pii-catalog.yaml").read_text(encoding="utf-8")
 
-    assert SCHEMA_REVISION == "0026_chain_of_custody"
     assert f'schema_revision: "{SCHEMA_REVISION}"' in catalog
     assert "evidence_custody_event:" in catalog
     assert "prevent_custody_mutation" in mig

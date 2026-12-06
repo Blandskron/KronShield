@@ -33,6 +33,7 @@ from adapters.api.pilot import pilot_routes
 from adapters.api.privacy import privacy_routes
 from adapters.api.scope_reviews import scope_review_routes
 from adapters.api.team_modes import team_mode_routes
+from adapters.api.war_room import war_room_routes
 from application.access import AccessError
 from application.authentication import Authentication
 from application.documents import DocumentCipher
@@ -177,6 +178,7 @@ def build_app(access: RequestAuth, store: PostgresAuthStore, *, cipher: Document
     api.include_router(pilot_routes(access, pilot))
     api.include_router(membership_routes(access, store))
     api.include_router(privacy_routes(access, store))
+    api.include_router(war_room_routes(access, store))
     if cipher is not None:
         api.include_router(engagement_routes(access, store, cipher))
         api.include_router(scope_review_routes(access, store))

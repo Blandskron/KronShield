@@ -3,8 +3,8 @@
 # Clases permitidas (pii_class): none | indirect | direct | credential | special_risk
 # Acciones DSAR permitidas (dsar_action): none | export | rectify | delete | pseudonymize | preserve_audit
 
-schema_revision: "0026_chain_of_custody"
-catalog_version: "1.6.0"
+schema_revision: "0027_war_room_events"
+catalog_version: "1.7.0"
 
 postgres:
   schema: pentest_agent
@@ -124,6 +124,23 @@ postgres:
         prev_hash: { pii_class: none, purpose: "tamper-evident-chain", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
         event_hash: { pii_class: none, purpose: "tamper-evident-chain", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
         occurred_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+
+    war_room_event:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        seq: { pii_class: none, purpose: "event-ordering", retention_rule: "org-retention-days", dsar_action: none }
+        id: { pii_class: none, purpose: "event-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        correlation_id: { pii_class: none, purpose: "distributed-trace-correlation", retention_rule: "org-retention-days", dsar_action: none }
+        analysis_id: { pii_class: none, purpose: "analysis-link", retention_rule: "org-retention-days", dsar_action: none }
+        specialty: { pii_class: none, purpose: "specialty-routing", retention_rule: "org-retention-days", dsar_action: none }
+        event_type: { pii_class: none, purpose: "operational-observability", retention_rule: "org-retention-days", dsar_action: none }
+        status: { pii_class: none, purpose: "process-lifecycle-status", retention_rule: "org-retention-days", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "hitl-accountability", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        payload_json: { pii_class: none, purpose: "redacted-allowlisted-telemetry", retention_rule: "org-retention-days", dsar_action: none }
+        occurred_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
 
     project_membership:
       rls_required: true
