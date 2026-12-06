@@ -24,6 +24,7 @@ from starlette.exceptions import HTTPException
 from adapters.api.analyses import Inference, analysis_routes
 from adapters.api.auth import AUTH_HEADERS, SESSION_COOKIE, RequestAuth, auth_routes
 from adapters.api.contract import API_VERSION, SCHEMA_REVISION, Health, Problem
+from adapters.api.defensive_artifacts import defensive_artifact_routes
 from adapters.api.engagements import engagement_routes
 from adapters.api.evidence import evidence_routes
 from adapters.api.legacy import legacy_routes
@@ -181,6 +182,7 @@ def build_app(access: RequestAuth, store: PostgresAuthStore, *, cipher: Document
     api.include_router(privacy_routes(access, store))
     api.include_router(war_room_routes(access, store))
     api.include_router(tactical_memory_routes(access, store))
+    api.include_router(defensive_artifact_routes(access, store))
     if cipher is not None:
         api.include_router(engagement_routes(access, store, cipher))
         api.include_router(scope_review_routes(access, store))

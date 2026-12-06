@@ -3,8 +3,8 @@
 # Clases permitidas (pii_class): none | indirect | direct | credential | special_risk
 # Acciones DSAR permitidas (dsar_action): none | export | rectify | delete | pseudonymize | preserve_audit
 
-schema_revision: "0028_tactical_memory"
-catalog_version: "1.8.0"
+schema_revision: "0029_defensive_artifacts"
+catalog_version: "1.9.0"
 
 postgres:
   schema: pentest_agent
@@ -178,6 +178,32 @@ postgres:
         feedback_kind: { pii_class: none, purpose: "noise-reduction-signal", retention_rule: "pattern-ttl", dsar_action: none }
         reason: { pii_class: none, purpose: "feedback-justification", retention_rule: "pattern-ttl", dsar_action: none }
         created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "pattern-ttl", dsar_action: none }
+
+    defensive_artifact:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        id: { pii_class: none, purpose: "artifact-identifier", retention_rule: "org-retention-days", dsar_action: none }
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        artifact_kind: { pii_class: none, purpose: "defensive-classification", retention_rule: "org-retention-days", dsar_action: none }
+        version: { pii_class: none, purpose: "artifact-versioning", retention_rule: "org-retention-days", dsar_action: none }
+        status: { pii_class: none, purpose: "draft-approval-lifecycle", retention_rule: "org-retention-days", dsar_action: none }
+        title: { pii_class: none, purpose: "artifact-title", retention_rule: "org-retention-days", dsar_action: none }
+        content: { pii_class: none, purpose: "defensive-rule-content", retention_rule: "org-retention-days", dsar_action: none }
+        content_sha256: { pii_class: none, purpose: "integrity-digest", retention_rule: "org-retention-days", dsar_action: none }
+        evidence_digests: { pii_class: none, purpose: "provenance-digests", retention_rule: "org-retention-days", dsar_action: none }
+        justification: { pii_class: none, purpose: "artifact-rationale", retention_rule: "org-retention-days", dsar_action: none }
+        confidence: { pii_class: none, purpose: "confidence-score", retention_rule: "org-retention-days", dsar_action: none }
+        limitations: { pii_class: none, purpose: "operational-limitations", retention_rule: "org-retention-days", dsar_action: none }
+        mitre_d3fend_ids: { pii_class: none, purpose: "d3fend-taxonomy", retention_rule: "org-retention-days", dsar_action: none }
+        generator_mode: { pii_class: none, purpose: "ai-transparency-provenance", retention_rule: "org-retention-days", dsar_action: none }
+        validation_report: { pii_class: none, purpose: "synthetic-validation-evidence", retention_rule: "org-retention-days", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "author-accountability", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        reviewer_id: { pii_class: indirect, purpose: "four-eyes-approval", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        decision_reason: { pii_class: none, purpose: "approval-justification", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+        updated_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
 
     project_membership:
       rls_required: true

@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
-SCHEMA_REVISION = "0028_tactical_memory"
+SCHEMA_REVISION = "0029_defensive_artifacts"
 API_VERSION = "1.0.0"
 
 
