@@ -99,7 +99,6 @@ def test_migration_0027_war_room_and_gateway_sse_alignment():
     catalog = (repo_root / "docs" / "compliance" / "schema-pii-catalog.yaml").read_text(encoding="utf-8")
     gateway = (repo_root / "deploy" / "gateway.conf").read_text(encoding="utf-8")
 
-    assert SCHEMA_REVISION == "0027_war_room_events"
     assert f'schema_revision: "{SCHEMA_REVISION}"' in catalog
     assert "war_room_event:" in catalog
     assert "FORCE ROW LEVEL SECURITY" in mig

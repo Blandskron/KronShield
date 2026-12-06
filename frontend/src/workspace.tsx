@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowDownToLine, ArrowRight, Box, ChevronDown, ClipboardList, FileClock, FolderKanban, LayoutDashboard, LogOut, Radio, Settings2, ShieldCheck } from "lucide-react";
+import { Activity, ArrowDownToLine, ArrowRight, Box, Brain, ChevronDown, ClipboardList, FileClock, FolderKanban, LayoutDashboard, LogOut, Radio, Settings2, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { api, ApiError, listOptions, type Models, usePages } from "./api";
 import { Button, Card } from "./ui";
@@ -12,6 +12,7 @@ import { TeamSelection } from "./features/team-selection";
 import { History } from "./features/history";
 import { PrivacyCenter } from "./features/privacy";
 import { WarRoom } from "./features/war-room";
+import { TacticalMemory } from "./features/tactical-memory";
 import shieldField from "./assets/kronshield-field.svg";
 
 const sections = {
@@ -22,6 +23,7 @@ const sections = {
   autorizaciones: { name: "Autorizaciones", icon: ShieldCheck },
   planificador: { name: "Planificador", icon: Activity },
   "war-room": { name: "War Room", icon: Radio },
+  memoria: { name: "Memoria", icon: Brain },
   historial: { name: "Historial", icon: FileClock },
   gestion: { name: "Gestión", icon: Settings2 },
   privacidad: { name: "Privacidad", icon: ShieldCheck },
@@ -238,6 +240,7 @@ export default function Workspace({ session }: { session: Models["SessionInfo"] 
         : project && org && section === "historial" ? <History key={ctx.org + ctx.project} ctx={ctx} />
         : project && org && section === "planificador" ? <Planner key={ctx.org + ctx.project} ctx={ctx} frozen={project.state !== "active"} />
         : project && org && section === "war-room" ? <WarRoom key={ctx.org + ctx.project} ctx={ctx} />
+        : project && org && section === "memoria" ? <TacticalMemory key={ctx.org + ctx.project} ctx={ctx} />
         : project && org ? <ProjectContent key={ctx.org + ctx.project} user={session.user_id} org={org.id} project={project} section={section} ctx={ctx} />
         : <Card><Empty>{org ? "Todavía no tienes acceso a un proyecto en esta organización."
             : "Tu cuenta todavía no tiene una organización activa."}</Empty></Card>}

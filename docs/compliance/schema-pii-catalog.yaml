@@ -3,8 +3,8 @@
 # Clases permitidas (pii_class): none | indirect | direct | credential | special_risk
 # Acciones DSAR permitidas (dsar_action): none | export | rectify | delete | pseudonymize | preserve_audit
 
-schema_revision: "0027_war_room_events"
-catalog_version: "1.7.0"
+schema_revision: "0028_tactical_memory"
+catalog_version: "1.8.0"
 
 postgres:
   schema: pentest_agent
@@ -141,6 +141,43 @@ postgres:
         actor_id: { pii_class: indirect, purpose: "hitl-accountability", retention_rule: "org-retention-days", dsar_action: preserve_audit }
         payload_json: { pii_class: none, purpose: "redacted-allowlisted-telemetry", retention_rule: "org-retention-days", dsar_action: none }
         occurred_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    tactical_pattern:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        id: { pii_class: none, purpose: "pattern-identifier", retention_rule: "pattern-ttl", dsar_action: none }
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "pattern-ttl", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-isolation", retention_rule: "pattern-ttl", dsar_action: none }
+        pattern_kind: { pii_class: none, purpose: "defensive-classification", retention_rule: "pattern-ttl", dsar_action: none }
+        specialty: { pii_class: none, purpose: "specialty-routing", retention_rule: "pattern-ttl", dsar_action: none }
+        fingerprint_key: { pii_class: none, purpose: "zero-pii-pattern-key", retention_rule: "pattern-ttl", dsar_action: none }
+        pattern_hash: { pii_class: none, purpose: "deduplication-digest", retention_rule: "pattern-ttl", dsar_action: none }
+        summary: { pii_class: none, purpose: "zero-pii-pattern-summary", retention_rule: "pattern-ttl", dsar_action: none }
+        observed_attributes: { pii_class: none, purpose: "zero-pii-structured-facts", retention_rule: "pattern-ttl", dsar_action: none }
+        status: { pii_class: none, purpose: "quarantine-lifecycle", retention_rule: "pattern-ttl", dsar_action: none }
+        confidence: { pii_class: none, purpose: "pattern-confidence", retention_rule: "pattern-ttl", dsar_action: none }
+        source_analysis_id: { pii_class: none, purpose: "provenance-link", retention_rule: "pattern-ttl", dsar_action: none }
+        source_evidence_digest: { pii_class: none, purpose: "provenance-digest", retention_rule: "pattern-ttl", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "submission-accountability", retention_rule: "pattern-ttl", dsar_action: preserve_audit }
+        reviewer_id: { pii_class: indirect, purpose: "four-eyes-approval", retention_rule: "pattern-ttl", dsar_action: preserve_audit }
+        decision_reason: { pii_class: none, purpose: "approval-justification", retention_rule: "pattern-ttl", dsar_action: preserve_audit }
+        expires_at: { pii_class: none, purpose: "knowledge-expiration", retention_rule: "pattern-ttl", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "pattern-ttl", dsar_action: none }
+        updated_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "pattern-ttl", dsar_action: none }
+
+    tactical_feedback:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        id: { pii_class: none, purpose: "feedback-identifier", retention_rule: "pattern-ttl", dsar_action: none }
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "pattern-ttl", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-isolation", retention_rule: "pattern-ttl", dsar_action: none }
+        pattern_id: { pii_class: none, purpose: "pattern-link", retention_rule: "pattern-ttl", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "feedback-accountability", retention_rule: "pattern-ttl", dsar_action: preserve_audit }
+        feedback_kind: { pii_class: none, purpose: "noise-reduction-signal", retention_rule: "pattern-ttl", dsar_action: none }
+        reason: { pii_class: none, purpose: "feedback-justification", retention_rule: "pattern-ttl", dsar_action: none }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "pattern-ttl", dsar_action: none }
 
     project_membership:
       rls_required: true
