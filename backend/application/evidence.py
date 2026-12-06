@@ -28,6 +28,11 @@ class SourceKind(str, Enum):
     EVENT_BATCH = "event-batch-v1"
     SARIF = "sarif-v1"
     LEGACY = "legacy-reference-v1"
+    CAPTURE_PAIR = "capture-pair-v1"
+    LEARNING_CASE = "learning-case-v1"
+    REMEDIATION_PAIR = "remediation-pair-v1"
+    TABLETOP_SCENARIO = "tabletop-scenario-v1"
+    RISK_SUMMARY = "risk-summary-v1"
 
 
 class Classification(str, Enum):
@@ -60,6 +65,15 @@ class Source(EvidenceModel):
                 raise ValueError("SARIF requires approved provenance and the code review capability")
         elif self.sarif_provenance is not None:
             raise ValueError("SARIF provenance is only applicable to SARIF evidence")
+        required_capability = {
+            SourceKind.CAPTURE_PAIR: ToolId.CAPTURE_REVIEW,
+            SourceKind.LEARNING_CASE: ToolId.LEARNING_BRIEF,
+            SourceKind.REMEDIATION_PAIR: ToolId.REMEDIATION_COMPARISON,
+            SourceKind.TABLETOP_SCENARIO: ToolId.TABLETOP_SCENARIO,
+            SourceKind.RISK_SUMMARY: ToolId.RISK_SUMMARY,
+        }.get(self.kind)
+        if required_capability is not None and self.capability is not required_capability:
+            raise ValueError(f"{self.kind.value} requires the {required_capability.value} capability")
         return self
 
 

@@ -95,7 +95,6 @@ def test_migration_0029_defensive_artifacts_and_pii_catalog_alignment():
     mig = (repo_root / "backend" / "migrations" / "versions" / "0029_defensive_artifacts.py").read_text(encoding="utf-8")
     catalog = (repo_root / "docs" / "compliance" / "schema-pii-catalog.yaml").read_text(encoding="utf-8")
 
-    assert SCHEMA_REVISION == "0029_defensive_artifacts"
     assert f'schema_revision: "{SCHEMA_REVISION}"' in catalog
     assert "defensive_artifact:" in catalog
     assert "FORCE ROW LEVEL SECURITY" in mig

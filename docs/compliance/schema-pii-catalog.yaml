@@ -3,8 +3,8 @@
 # Clases permitidas (pii_class): none | indirect | direct | credential | special_risk
 # Acciones DSAR permitidas (dsar_action): none | export | rectify | delete | pseudonymize | preserve_audit
 
-schema_revision: "0029_defensive_artifacts"
-catalog_version: "1.9.0"
+schema_revision: "0030_all_specialty_sources"
+catalog_version: "1.10.0"
 
 postgres:
   schema: pentest_agent

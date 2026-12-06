@@ -439,7 +439,7 @@ test("Yellow conserva la procedencia aprobada y muestra ubicaciones como texto",
     await page.getByRole("button", { name: "Consultar ubicaciones SARIF" }).click();
     await expect(page.getByText("review.config.required", { exact: true })).toBeVisible();
     await expect(page.getByText("src/config.py:12–14", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Crear análisis offline" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Crear análisis offline" })).toBeVisible();
   } finally {
     await reviewer.close();
   }

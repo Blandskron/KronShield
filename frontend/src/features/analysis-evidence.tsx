@@ -34,8 +34,21 @@ export function RequestEvidence({ ctx, plan }: { ctx: ViewContext; plan: Models[
   const purple = mode?.manifest.id === "purple";
   const yellow = mode?.manifest.id === "yellow";
   const events = blue || purple;
-  const kind = yellow ? "sarif-v1" : events ? "event-batch-v1" : "control-observations-v1";
-  const supported = yellow || events || mode?.manifest.id === "white";
+  const specialtyMap: Partial<Record<Models["TeamId"], { kind: UploadKind; capability: Models["ToolId"] }>> = {
+    white: { kind: "control-observations-v1", capability: "scope-record-review" },
+    blue: { kind: "event-batch-v1", capability: "event-review" },
+    purple: { kind: "event-batch-v1", capability: "event-review" },
+    yellow: { kind: "sarif-v1", capability: "code-review" },
+    red: { kind: "capture-pair-v1", capability: "capture-review" },
+    orange: { kind: "learning-case-v1", capability: "learning-brief" },
+    green: { kind: "remediation-pair-v1", capability: "remediation-comparison" },
+    black: { kind: "tabletop-scenario-v1", capability: "tabletop-scenario" },
+    gold: { kind: "risk-summary-v1", capability: "risk-summary" },
+  };
+  const mapped = mode ? specialtyMap[mode.manifest.id] : undefined;
+  const kind: UploadKind = mapped?.kind ?? "control-observations-v1";
+  const capability: Models["ToolId"] = mapped?.capability ?? "scope-record-review";
+  const supported = Boolean(mapped);
   const targets = plan.targets.filter((item) => item.attribution === "first_party" && item.reason === "allowed");
   const submit = useMutation({
     mutationFn: async () => {
@@ -55,15 +68,17 @@ export function RequestEvidence({ ctx, plan }: { ctx: ViewContext; plan: Models[
         } catch {
           throw new Error("Cada archivo debe contener JSON válido en UTF-8.");
         }
+        const isWhite = mode.manifest.id === "white";
         const validData = events ? Array.isArray(content?.events)
-          : Array.isArray(content?.observations) && content.observations.length > 0;
-        if (!yellow && (content?.target_id !== target || !validData)) {
+          : isWhite ? Array.isArray(content?.observations) && content.observations.length > 0
+          : Boolean(content && typeof content === "object");
+        if (!yellow && ((isWhite || events) && content?.target_id !== target || !validData)) {
           throw new Error(events ? "El JSON debe incluir el UUID del activo seleccionado y la lista de eventos."
-            : "El JSON debe incluir el UUID del activo seleccionado y sus observaciones.");
+            : "El JSON debe incluir una carga JSON válida para la especialidad seleccionada.");
         }
         const provenance = yellow ? sarifProvenance(content) : undefined;
         sources.push({ digest: await sha256(raw), size_bytes: file.size, target_id: target, classification, kind,
-          capability: yellow ? "code-review" : events ? "event-review" : "scope-record-review",
+          capability,
           ...(provenance ? { sarif_provenance: provenance } : {}) });
       }
       if (new Set(sources.map(({ digest }) => digest)).size !== sources.length) {
@@ -83,7 +98,7 @@ export function RequestEvidence({ ctx, plan }: { ctx: ViewContext; plan: Models[
     {catalog.isError || selection.isError ? <div className="offline-actions"><p role="alert">No se pudo cargar la especialidad.</p>
       <Button onClick={() => { void selection.refetch(); void catalog.refetch(); }}>Actualizar especialidad</Button></div>
       : catalog.isPending || selection.isPending ? <p role="status">Cargando requisitos…</p>
-      : !mode || !supported ? <p>Pide a un administrador que configure White Team, Blue Team, Purple Team o Yellow Team.</p>
+      : !mode || !supported ? <p>Selecciona una de las nueve especialidades (White, Red, Blue, Purple, Yellow, Orange, Green, Black o Gold).</p>
       : !targets.length ? <p>El plan necesita un activo propio dentro del alcance.</p>
       : <form onSubmit={(event) => {
         event.preventDefault();
@@ -276,7 +291,7 @@ export function EvidencePermission({ ctx, id, planId, frozen }: {
         {current && source.kind === "sarif-v1" && (owner || record.approver_id === ctx.user) &&
           <SarifLocations key={`sarif-${record.revision}-${source.digest}`} ctx={ctx} record={record} digest={source.digest} />}
       </details>)}
-      {owner && current && !yellow && <div className="offline-actions">
+      {owner && current && <div className="offline-actions">
         {record.spec.sources.some((source) => source.kind !== "legacy-reference-v1") &&
           <p>Carga los archivos autorizados antes de crear el análisis.</p>}
         {record.spec.mode_id === "purple" && <label className="input-field">Escenario sintético de cobertura

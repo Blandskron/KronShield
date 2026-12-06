@@ -3429,7 +3429,7 @@ export interface components {
          * SourceKind
          * @enum {string}
          */
-        SourceKind: "control-observations-v1" | "event-batch-v1" | "sarif-v1" | "legacy-reference-v1";
+        SourceKind: "control-observations-v1" | "event-batch-v1" | "sarif-v1" | "legacy-reference-v1" | "capture-pair-v1" | "learning-case-v1" | "remediation-pair-v1" | "tabletop-scenario-v1" | "risk-summary-v1";
         /** TacticalDecisionInput */
         TacticalDecisionInput: {
             /**
