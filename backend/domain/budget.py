@@ -134,9 +134,96 @@ class ExecutionBudget:
             if allowance <= 0:
                 raise BudgetExceeded(BudgetReason.BYTES)
             self._bytes += allowance
-        count = receive(allowance)
+        try:
+            count = receive(allowance)
+        except Exception:
+            with self._lock:
+                self._bytes -= allowance
+            raise
         if type(count) is not int or not 0 <= count <= allowance:
+            with self._lock:
+                self._bytes -= allowance
             raise ValueError("Read returned an invalid byte count")
         with self._lock:
             self._bytes -= allowance - count
         return count
+
+
+class InferenceBudgetLimits(BaseModel):
+    """Deterministic limits for LLM inference calls (independent of the model)."""
+
+    model_config = ConfigDict(strict=True, frozen=True, extra="forbid", hide_input_in_errors=True)
+
+    max_calls: int = Field(default=5, ge=1, le=100)
+    max_input_tokens: int = Field(default=8192, ge=1, le=200_000)
+    max_output_tokens: int = Field(default=2048, ge=1, le=65_536)
+    max_input_bytes: int = Field(default=65_536, ge=1, le=1_048_576)
+    timeout_seconds: float = Field(default=30.0, gt=0, le=120.0)
+
+
+class InferenceBudgetReason(str, Enum):
+    CALLS = "calls"
+    INPUT_TOKENS = "input_tokens"
+    OUTPUT_TOKENS = "output_tokens"
+    INPUT_BYTES = "input_bytes"
+
+
+class InferenceBudgetExceeded(Exception):
+    def __init__(self, reason: InferenceBudgetReason):
+        super().__init__(f"inference_budget_{reason.value}")
+        self.reason = reason
+
+
+@dataclass(frozen=True)
+class InferenceUsage:
+    calls: int
+    input_bytes: int
+    input_tokens: int
+    output_tokens: int
+
+
+class InferenceBudget:
+    """Thread-safe deterministic token, byte, and call governor for LLM inference."""
+
+    def __init__(self, limits: InferenceBudgetLimits):
+        self._limits = limits
+        self._calls = 0
+        self._input_bytes = 0
+        self._input_tokens = 0
+        self._output_tokens = 0
+        self._lock = Lock()
+
+    @property
+    def limits(self) -> InferenceBudgetLimits:
+        return self._limits
+
+    def usage(self) -> InferenceUsage:
+        with self._lock:
+            return InferenceUsage(self._calls, self._input_bytes, self._input_tokens, self._output_tokens)
+
+    def admit(self, *, input_bytes: int, estimated_input_tokens: int, requested_output_tokens: int) -> None:
+        if any(type(v) is not int or v < 0 for v in (input_bytes, estimated_input_tokens, requested_output_tokens)):
+            raise ValueError("Expected nonnegative integer inference metrics")
+        with self._lock:
+            if self._calls + 1 > self._limits.max_calls:
+                raise InferenceBudgetExceeded(InferenceBudgetReason.CALLS)
+            if self._input_bytes + input_bytes > self._limits.max_input_bytes:
+                raise InferenceBudgetExceeded(InferenceBudgetReason.INPUT_BYTES)
+            if self._input_tokens + estimated_input_tokens > self._limits.max_input_tokens:
+                raise InferenceBudgetExceeded(InferenceBudgetReason.INPUT_TOKENS)
+            if self._output_tokens + requested_output_tokens > self._limits.max_output_tokens:
+                raise InferenceBudgetExceeded(InferenceBudgetReason.OUTPUT_TOKENS)
+            self._calls += 1
+            self._input_bytes += input_bytes
+
+    def settle(self, *, input_tokens: int, output_tokens: int) -> InferenceUsage:
+        if any(type(v) is not int or v < 0 for v in (input_tokens, output_tokens)):
+            raise ValueError("Expected nonnegative integer token counts")
+        with self._lock:
+            if self._input_tokens + input_tokens > self._limits.max_input_tokens:
+                raise InferenceBudgetExceeded(InferenceBudgetReason.INPUT_TOKENS)
+            if self._output_tokens + output_tokens > self._limits.max_output_tokens:
+                raise InferenceBudgetExceeded(InferenceBudgetReason.OUTPUT_TOKENS)
+            self._input_tokens += input_tokens
+            self._output_tokens += output_tokens
+            return InferenceUsage(self._calls, self._input_bytes, self._input_tokens, self._output_tokens)

@@ -47,6 +47,25 @@ def update_organization_stop(connection: Connection, expected: int, enabled: boo
     return dict(row)
 
 
+def project_stop(connection: Connection, project_id: UUID) -> dict:
+    row = connection.execute(text("""
+        SELECT kill_switch AS enabled, stop_revision AS revision
+        FROM pentest_agent.project WHERE id = :project
+    """), {"project": project_id}).mappings().one_or_none()
+    if row is None:
+        raise AccessError(404, "project_not_found")
+    return dict(row)
+
+
+def update_project_stop(connection: Connection, expected: int, enabled: bool, reason: str) -> dict:
+    row = connection.execute(text("""
+        SELECT enabled, revision FROM pentest_agent.update_project_stop(:expected, :enabled, :reason)
+    """), {"expected": expected, "enabled": enabled, "reason": reason}).mappings().one_or_none()
+    if row is None:
+        raise AccessError(412, "version_conflict")
+    return dict(row)
+
+
 def inventory_page(connection: Connection, resource: str, after: UUID | None, limit: int) -> dict:
     rows = connection.execute(text(f"""
         SELECT {COLUMNS[resource]} FROM pentest_agent.{resource}

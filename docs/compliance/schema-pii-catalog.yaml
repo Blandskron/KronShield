@@ -3,8 +3,8 @@
 # Clases permitidas (pii_class): none | indirect | direct | credential | special_risk
 # Acciones DSAR permitidas (dsar_action): none | export | rectify | delete | pseudonymize | preserve_audit
 
-schema_revision: "0024_rls_and_retention_hardening"
-catalog_version: "1.4.0"
+schema_revision: "0025_project_stop_and_pause"
+catalog_version: "1.5.0"
 
 postgres:
   schema: pentest_agent
@@ -79,6 +79,33 @@ postgres:
         version: { pii_class: none, purpose: "optimistic-concurrency", retention_rule: "org-retention-days", dsar_action: none }
         created_xact: { pii_class: none, purpose: "provisioning-guard", retention_rule: "org-retention-days", dsar_action: none }
         legal_hold: { pii_class: none, purpose: "litigation-hold-protection", retention_rule: "org-retention-days", dsar_action: none }
+        kill_switch: { pii_class: none, purpose: "project-emergency-stop", retention_rule: "org-retention-days", dsar_action: none }
+        stop_revision: { pii_class: none, purpose: "project-emergency-stop-versioning", retention_rule: "org-retention-days", dsar_action: none }
+
+    project_stop_event:
+      rls_required: true
+      legal_basis: "legal_obligation"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "legal-mandate-retention", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "legal-mandate-retention", dsar_action: none }
+        revision: { pii_class: none, purpose: "emergency-stop-versioning", retention_rule: "legal-mandate-retention", dsar_action: none }
+        enabled: { pii_class: none, purpose: "emergency-stop-state", retention_rule: "legal-mandate-retention", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "emergency-stop-audit", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        reason: { pii_class: none, purpose: "emergency-stop-justification", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "legal-mandate-retention", dsar_action: none }
+
+    analysis_pause_event:
+      rls_required: true
+      legal_basis: "contract"
+      columns:
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "org-retention-days", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "org-retention-days", dsar_action: none }
+        analysis_id: { pii_class: none, purpose: "analysis-lifecycle", retention_rule: "org-retention-days", dsar_action: none }
+        seq: { pii_class: none, purpose: "pause-sequence", retention_rule: "org-retention-days", dsar_action: none }
+        paused: { pii_class: none, purpose: "pause-state", retention_rule: "org-retention-days", dsar_action: none }
+        actor_id: { pii_class: indirect, purpose: "hitl-audit", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        reason: { pii_class: none, purpose: "hitl-justification", retention_rule: "org-retention-days", dsar_action: preserve_audit }
+        created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
 
     project_membership:
       rls_required: true

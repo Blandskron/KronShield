@@ -78,6 +78,8 @@ def review(
         general_denials.append("project_archived")
     if project_state["kill_switch"]:
         general_denials.append("organization_kill_switch")
+    if project_state.get("project_kill_switch"):
+        general_denials.append("project_kill_switch")
     if authorization.revision != latest_revision:
         general_denials.append("authorization_superseded")
     if not record["document_evidence_id"]:

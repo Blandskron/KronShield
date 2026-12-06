@@ -19,7 +19,7 @@ from application.scope_review import fingerprint
 from domain.team_modes import TeamMode, ToolId
 from infra.analyses import budget_totals, get_draft, idempotency_digest, lock_budget, reserve_step, settle_step
 from infra.auth_store import PostgresAuthStore
-from infra.engagements import inventory_item, organization_stop
+from infra.engagements import inventory_item, organization_stop, project_stop
 from infra.evidence import analysis_context
 
 
@@ -95,6 +95,16 @@ def _cancelled_at(connection: Connection, values: dict):
     return connection.scalar(text(f"SELECT cancelled_at FROM pentest_agent.analysis_cancellation WHERE {RUN_SCOPE}"), values)
 
 
+def _pause_state(connection: Connection, values: dict) -> dict | None:
+    row = connection.execute(text(f"""
+        SELECT seq, paused, reason, created_at
+        FROM pentest_agent.analysis_pause_event
+        WHERE {RUN_SCOPE}
+        ORDER BY seq DESC LIMIT 1
+    """), values).mappings().one_or_none()
+    return dict(row) if row is not None else None
+
+
 def _strategy(pending: dict) -> str:
     return "assisted" if pending["calls"] else "deterministic"
 
@@ -138,12 +148,15 @@ class PostgresDispatch:
                 pending = None
             state, completed = _progress(connection, values, snapshot)
             cancelled = _cancelled_at(connection, values)
+            pause_row = _pause_state(connection, values)
+            paused = bool(pause_row and pause_row["paused"]) and cancelled is None
             if cancelled is not None:
                 state = "cancelled"
             elif state == "awaiting_review" and connection.scalar(
                 text(f"SELECT true FROM pentest_agent.analysis_publication WHERE {RUN_SCOPE}"), values
             ):
                 state = "published"
+                paused = False
             elif pending is not None:
                 state = "processing"
             manifest = TeamMode.model_validate(snapshot["manifest"])
@@ -159,8 +172,28 @@ class PostgresDispatch:
                     "plan_id": snapshot["plan_id"], "plan_hash": snapshot["plan_hash"],
                     "mode_id": manifest.id, "mode_version": manifest.version,
                     "selection_version": snapshot["selection_version"], "state": state, "cancelled_at": cancelled,
+                    "paused": paused,
                     "next_step": next_step if state in {"draft", "ready", "processing"} else None,
                     "steps": receipts}
+
+    def pause(self, analysis_id: UUID, *, paused: bool, reason: str) -> dict:
+        values = {"org": self.org_id, "project": self.project_id, "analysis": analysis_id}
+        with self.store.project(self.actor_id, self.org_id, self.project_id, Action.REQUEST_EVIDENCE) as (connection, caller):
+            lock_budget(connection, caller)
+            _draft(connection, caller, analysis_id)
+            if _cancelled_at(connection, values) is not None:
+                raise AccessError(409, "analysis_cancelled")
+            if connection.scalar(text(f"SELECT true FROM pentest_agent.analysis_publication WHERE {RUN_SCOPE}"), values):
+                raise AccessError(409, "analysis_already_published")
+            latest = _pause_state(connection, values)
+            next_seq = (latest["seq"] + 1) if latest is not None else 1
+            changed_at = connection.scalar(text("""
+                INSERT INTO pentest_agent.analysis_pause_event
+                    (org_id, project_id, analysis_id, seq, paused, actor_id, reason)
+                VALUES (:org, :project, :analysis, :seq, :paused, :actor, :reason)
+                RETURNING created_at
+            """), {**values, "seq": next_seq, "paused": paused, "actor": self.actor_id, "reason": reason})
+            return {"id": analysis_id, "paused": paused, "reason": reason, "changed_at": changed_at}
 
     def cancel(self, analysis_id: UUID) -> dict:
         values = {"org": self.org_id, "project": self.project_id, "analysis": analysis_id}
@@ -211,6 +244,8 @@ class PostgresDispatch:
                 inputs.append(OfflineInput(digest=source["digest"], scope=context["scope"], source=context["source"]))
         if organization_stop(connection, caller.org_id)["revision"] != snapshot["stop_revision"]:
             raise AccessError(409, "analysis_stop_changed")
+        if project_stop(connection, caller.project_id)["enabled"]:
+            raise AccessError(409, "project_kill_switch")
         if not inputs and tool is not ToolId.EVENT_REVIEW:
             raise AccessError(409, "analysis_evidence_missing")
         return tuple(inputs)
@@ -228,6 +263,8 @@ class PostgresDispatch:
                 return recorded
             if _cancelled_at(connection, values) is not None:
                 raise AccessError(409, "analysis_cancelled")
+            if (_pause_state(connection, values) or {}).get("paused"):
+                raise AccessError(409, "analysis_paused")
             pending = _pending(connection, values)
             if pending is not None:
                 same_key = pending["idempotency_digest"] == values["key"]

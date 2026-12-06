@@ -1,9 +1,12 @@
 """Compose the API, probes and public contract."""
 
+import math
 import os
+from collections import deque
 from contextlib import asynccontextmanager
 from http import HTTPStatus
 from pathlib import Path
+from threading import Lock
 from time import monotonic
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -40,10 +43,51 @@ from infra.pilot_auth import PilotStore
 
 ERROR_STATUSES = (400, 401, 403, 404, 409, 412, 413, 415, 422, 423, 428, 429, 503)
 SECURE_SSLMODES = frozenset({"require", "verify-ca", "verify-full"})
+_RATE_LIMIT_EXEMPT_PATHS = frozenset({"/api/v1/health", "/api/v1/ready"})
+
+
+class ApiRateLimiter:
+    """Thread-safe sliding-window per-client API rate limiter (EVO-C2-02)."""
+
+    def __init__(self, limit_per_minute: int = 300, *, window_seconds: float = 60.0, clock=monotonic) -> None:
+        self.limit = max(0, int(limit_per_minute))
+        self.window = float(window_seconds)
+        self._clock = clock
+        self._buckets: dict[str, deque[float]] = {}
+        self._lock = Lock()
+
+    def allow(self, key: str) -> tuple[bool, int]:
+        if self.limit <= 0:
+            return True, 0
+        now = self._clock()
+        cutoff = now - self.window
+        with self._lock:
+            bucket = self._buckets.get(key)
+            if bucket is None:
+                if len(self._buckets) >= 4096:
+                    self._buckets.clear()
+                bucket = deque()
+                self._buckets[key] = bucket
+            while bucket and bucket[0] <= cutoff:
+                bucket.popleft()
+            if len(bucket) >= self.limit:
+                retry_after = max(1, math.ceil(bucket[0] + self.window - now))
+                return False, retry_after
+            bucket.append(now)
+            return True, 0
 
 
 def build_app(access: RequestAuth, store: PostgresAuthStore, *, cipher: DocumentCipher | None = None,
-              pilot: PilotStore | None = None, lifespan=None, inference: Inference | None = None) -> FastAPI:
+              pilot: PilotStore | None = None, lifespan=None, inference: Inference | None = None,
+              rate_limiter: ApiRateLimiter | None = None) -> FastAPI:
+    limiter = rate_limiter
+    if limiter is None:
+        raw_limit = os.getenv("PENTEST_AGENT_API_RATE_LIMIT_PER_MIN", "300")
+        try:
+            parsed_limit = int(raw_limit)
+        except ValueError:
+            parsed_limit = 300
+        limiter = ApiRateLimiter(parsed_limit)
     api = FastAPI(title="KronShield", version=API_VERSION, lifespan=lifespan,
                   openapi_url="/api/v1/openapi.json", docs_url="/api/v1/docs", redoc_url=None,
                   responses={status: {"model": Problem, "description": HTTPStatus(status).phrase}
@@ -87,6 +131,14 @@ def build_app(access: RequestAuth, store: PostgresAuthStore, *, cipher: Document
     async def request_metadata(request: Request, call_next):
         request.state.request_id = uuid4()
         started = monotonic()
+        if request.url.path.startswith("/api/") and request.url.path not in _RATE_LIMIT_EXEMPT_PATHS:
+            client_host = request.client.host if request.client else "unknown"
+            route_group = "auth" if "/auth/" in request.url.path or "/bootstrap/" in request.url.path else "api"
+            allowed, retry_after = limiter.allow(f"{client_host}:{route_group}")
+            if not allowed:
+                response = problem(request, 429, "rate_limited", headers={"Retry-After": str(retry_after)})
+                response.headers["X-Request-ID"] = str(request.state.request_id)
+                return response
         response = await call_next(request)
         duration_ms = round((monotonic() - started) * 1000, 2)
         response.headers.setdefault("Cache-Control", "no-store")

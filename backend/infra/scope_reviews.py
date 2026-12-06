@@ -54,7 +54,7 @@ def _current_review(connection: Connection, caller: ProjectAccess, selection: di
     requested = selection["authorization_revision"]
     record = latest if requested == latest["revision"] else authorization(connection, authorization_id, requested)
     state = _matching_row(connection, """
-        SELECT p.version, p.state, o.kill_switch
+        SELECT p.version, p.state, o.kill_switch, p.kill_switch AS project_kill_switch
         FROM pentest_agent.project p JOIN pentest_agent.organization o ON o.id = p.org_id
         WHERE p.id = :project AND o.id = :org AND o.state = 'active'
     """, {"project": caller.project_id, "org": caller.org_id}, "project_not_found")

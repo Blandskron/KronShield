@@ -200,6 +200,31 @@ def engagement_routes(auth: RequestAuth, store: PostgresAuthStore, cipher: Docum
             data.change_inventory(connection, "project", project_id, _version(if_match), {"state": "archived"})
         return Response(status_code=204)
 
+    @router.get(PROJECT + "/stop", response_model=OrganizationStop)
+    def get_project_stop(identity: Caller, org_id: UUID, project_id: UUID, response: Response) -> dict:
+        with store.project(identity.user_id, org_id, project_id, Action.READ) as (connection, _):
+            status = data.project_stop(connection, project_id)
+            response.headers["ETag"] = f'"{status["revision"]}"'
+            return status
+
+    @router.put(PROJECT + "/stop", response_model=OrganizationStop)
+    def put_project_stop(identity: Caller, org_id: UUID, project_id: UUID, body: OrganizationStopInput,
+                         response: Response, if_match: IfMatch = None) -> dict:
+        with store.project(identity.user_id, org_id, project_id, Action.MANAGE_PROJECT) as (connection, _):
+            status = data.update_project_stop(connection, _version(if_match, allow_initial=True),
+                                              body.enabled, body.reason)
+            audit_log.record_audit_event(
+                connection,
+                org_id=org_id,
+                actor_id=identity.user_id,
+                event_type="project.stop_updated",
+                resource_type="project",
+                resource_id=str(project_id),
+                metadata={"enabled": body.enabled, "revision": status["revision"]},
+            )
+            response.headers["ETag"] = f'"{status["revision"]}"'
+            return status
+
     @router.get(PROJECT + "/targets", response_model=Page[Target])
     def list_targets(identity: Caller, org_id: UUID, project_id: UUID,
                      after: UUID | None = None, limit: PageSize = 50) -> dict:

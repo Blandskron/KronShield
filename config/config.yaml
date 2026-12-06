@@ -29,3 +29,11 @@ llm:
   top_p: 1
   max_completion_tokens: 2048
   reasoning_effort: medium
+
+# Independent deterministic budget for LLM inference calls.
+inference_budget:
+  max_calls: 5
+  max_input_tokens: 8192
+  max_output_tokens: 2048
+  max_input_bytes: 65536
+  timeout_seconds: 30

@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from domain.budget import BudgetLimits
+from domain.budget import BudgetLimits, InferenceBudgetLimits
 
 
 CONFIG_PATH = Path("config") / "config.yaml"
@@ -48,6 +48,7 @@ class Settings(_StrictSettings):
     ports_to_scan: tuple[Port, ...] = Field(default=(80, 443, 8080, 8443), max_length=256)
     llm: LLMSettings = Field(default_factory=LLMSettings)
     execution: BudgetLimits = Field(default_factory=BudgetLimits)
+    inference_budget: InferenceBudgetLimits = Field(default_factory=InferenceBudgetLimits)
 
     @field_validator("ports_to_scan", mode="before")
     @classmethod
@@ -117,3 +118,7 @@ def ports_to_scan() -> list[int]:
 def api_key() -> str | None:
     """Groq API key from the process environment."""
     return os.getenv("GROQ_API_KEY")
+
+
+def inference_budget() -> InferenceBudgetLimits:
+    return configuration().inference_budget

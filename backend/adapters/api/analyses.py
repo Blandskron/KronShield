@@ -87,6 +87,7 @@ class AnalysisDetail(AnalysisCreated):
     selection_version: int
     state: Literal["draft", "ready", "processing", "awaiting_review", "published", "cancelled", "blocked", "failed"]
     cancelled_at: datetime | None
+    paused: bool = False
     next_step: str | None
     steps: list[AnalysisStepReceipt]
 
@@ -95,6 +96,18 @@ class AnalysisCancellation(Output):
     id: UUID
     state: Literal["cancelled"]
     cancelled_at: datetime
+
+
+class AnalysisPauseInput(EvidenceModel):
+    paused: bool
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500, pattern=r"^[^\x00]+$")]
+
+
+class AnalysisPauseState(Output):
+    id: UUID
+    paused: bool
+    reason: str
+    changed_at: datetime
 
 
 ConclusionId = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9-]{0,63}[.](observation|draft)$")]
@@ -190,6 +203,13 @@ def analysis_routes(auth: RequestAuth, store: PostgresAuthStore, cipher: Documen
     @router.put("/{analysis_id}/cancellation", response_model=AnalysisCancellation)
     def cancel_analysis(identity: Caller, org_id: UUID, project_id: UUID, analysis_id: UUID) -> dict:
         return PostgresDispatch(store, cipher, org_id, project_id, identity.user_id).cancel(analysis_id)
+
+    @router.put("/{analysis_id}/pause", response_model=AnalysisPauseState)
+    def pause_analysis(identity: Caller, org_id: UUID, project_id: UUID, analysis_id: UUID,
+                       body: AnalysisPauseInput) -> dict:
+        return PostgresDispatch(store, cipher, org_id, project_id, identity.user_id).pause(
+            analysis_id, paused=body.paused, reason=body.reason
+        )
 
     @router.get("/{analysis_id}/review", response_model=AnalysisReview)
     def review_analysis(identity: Caller, org_id: UUID, project_id: UUID, analysis_id: UUID) -> dict:

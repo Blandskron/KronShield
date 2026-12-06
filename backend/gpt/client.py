@@ -28,7 +28,11 @@ def init(token: str | None = None):
         raise RuntimeError(
             "No se encontró la API key de Groq. Define GROQ_API_KEY en config/.env"
         )
-    _client = Groq(api_key=token)
+    _client = Groq(
+        api_key=token,
+        timeout=settings.inference_budget().timeout_seconds,
+        max_retries=1,
+    )
     return _client
 
 
@@ -37,6 +41,26 @@ def get_client() -> Groq:
     if _client is None:
         init()
     return _client
+
+
+def chat_with_usage(messages: list[dict], max_tokens: int | None = None) -> tuple[str, int, int]:
+    """Send a chat completion request to Groq and return (content, input_tokens, output_tokens)."""
+    cfg = settings.llm()
+    client = get_client()
+    response = client.chat.completions.create(
+        model=cfg.get("model", "openai/gpt-oss-120b"),
+        messages=messages,
+        temperature=cfg.get("temperature", 1),
+        top_p=cfg.get("top_p", 1),
+        max_completion_tokens=max_tokens or cfg.get("max_completion_tokens", 2048),
+        reasoning_effort=cfg.get("reasoning_effort", "medium"),
+        stream=False,
+    )
+    content = (response.choices[0].message.content or "").strip() if response.choices else ""
+    usage = getattr(response, "usage", None)
+    input_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
+    output_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
+    return content, input_tokens, output_tokens
 
 
 def chat(messages: list[dict], max_tokens: int | None = None) -> str:
@@ -50,15 +74,8 @@ def chat(messages: list[dict], max_tokens: int | None = None) -> str:
     Returns:
         The assistant message content (stripped).
     """
-    cfg = settings.llm()
-    client = get_client()
-    response = client.chat.completions.create(
-        model=cfg.get("model", "openai/gpt-oss-120b"),
-        messages=messages,
-        temperature=cfg.get("temperature", 1),
-        top_p=cfg.get("top_p", 1),
-        max_completion_tokens=max_tokens or cfg.get("max_completion_tokens", 2048),
-        reasoning_effort=cfg.get("reasoning_effort", "medium"),
-        stream=False,
-    )
-    return (response.choices[0].message.content or "").strip()
+    content, _, _ = chat_with_usage(messages, max_tokens=max_tokens)
+    return content
+
+
+_ORIGINAL_CHAT = chat

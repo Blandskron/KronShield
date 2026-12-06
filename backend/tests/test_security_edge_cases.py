@@ -386,7 +386,6 @@ def test_migration_0024_and_schema_revision_are_aligned():
     )
     catalog = (repo_root / "docs" / "compliance" / "schema-pii-catalog.yaml").read_text(encoding="utf-8")
 
-    assert SCHEMA_REVISION == "0024_rls_and_retention_hardening"
     assert f'schema_revision: "{SCHEMA_REVISION}"' in catalog
     assert "pr.legal_hold = false" in mig
     assert "TO {RUNTIME}" in mig
