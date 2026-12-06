@@ -76,3 +76,15 @@ def test_evidence_cipher_supports_key_rotation():
     assert rotated.decrypt_evidence(org, project, ev_id, perm_id, 2, digest, n2, c2, key_id="v2") == raw
     with pytest.raises(AccessError, match="evidence_unavailable"):
         rotated.decrypt_evidence(org, project, ev_id, perm_id, 2, digest, n2, c2, key_id="unknown")
+
+
+def test_evidence_cipher_fails_closed_on_malformed_nonce_or_digest():
+    cipher = DocumentCipher(b64encode(b"5" * 32).decode())
+    org, project, ev_id, perm_id = uuid4(), uuid4(), uuid4(), uuid4()
+    digest = "b" * 64
+    nonce, ciphertext = cipher.encrypt_evidence(org, project, ev_id, perm_id, 1, digest, b"{}")
+
+    with pytest.raises(AccessError, match="evidence_unavailable"):
+        cipher.decrypt_evidence(org, project, ev_id, perm_id, 1, digest, b"", ciphertext)
+    with pytest.raises(AccessError, match="evidence_unavailable"):
+        cipher.decrypt_evidence(org, project, ev_id, perm_id, 1, "not-valid-hex", nonce, ciphertext)

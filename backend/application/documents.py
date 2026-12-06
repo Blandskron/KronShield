@@ -173,10 +173,10 @@ class DocumentCipher:
         cipher = self._ciphers.get(key_id)
         if cipher is None:
             raise AccessError(503, "evidence_unavailable")
-        context = self._evidence_context(
-            org_id, project_id, evidence_id, permission_id, revision, source_digest, key_id
-        )
         try:
+            context = self._evidence_context(
+                org_id, project_id, evidence_id, permission_id, revision, source_digest, key_id
+            )
             return cipher.decrypt(nonce, ciphertext, context)
-        except InvalidTag:
+        except (InvalidTag, ValueError):
             raise AccessError(503, "evidence_unavailable") from None

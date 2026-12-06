@@ -63,6 +63,9 @@ class PilotStore:
 
     def authenticate(self, username: str, password: str):
         now = datetime.now(timezone.utc)
+        invalid = False
+        locked = False
+        user_id = None
         with self.engine.begin() as connection:
             _set_local(connection, "pilot_username", username)
             row = connection.execute(text("""
@@ -71,28 +74,38 @@ class PilotStore:
             """), {"user": username}).one_or_none()
             if row is not None and row.locked_until is not None and row.locked_until > now:
                 _password_hash(password, row.salt)
-                raise AccessError(429, "account_locked")
-            derived = _password_hash(password, row.salt if row else bytes(16))
-            if row is None or not compare_digest(derived, row.password_hash):
-                if row is not None:
-                    attempts = row.failed_attempts + 1
-                    locked_until = None
-                    if attempts >= LOCKOUT_THRESHOLD:
-                        backoff = min(LOCKOUT_BASE_SECONDS * (2 ** (attempts - LOCKOUT_THRESHOLD)), LOCKOUT_MAX_SECONDS)
-                        locked_until = now + timedelta(seconds=backoff)
-                    connection.execute(text("""
-                        UPDATE pentest_agent.pilot_account
-                        SET failed_attempts = :attempts, locked_until = :locked_until
-                        WHERE username = :user
-                    """), {"attempts": attempts, "locked_until": locked_until, "user": username})
-                raise AccessError(401, "invalid_credentials")
-            if row.failed_attempts > 0 or row.locked_until is not None:
-                connection.execute(text("""
-                    UPDATE pentest_agent.pilot_account
-                    SET failed_attempts = 0, locked_until = NULL
-                    WHERE username = :user
-                """), {"user": username})
-            return row.user_id
+                locked = True
+            else:
+                derived = _password_hash(password, row.salt if row else bytes(16))
+                if row is None or not compare_digest(derived, row.password_hash):
+                    if row is not None:
+                        attempts = row.failed_attempts + 1
+                        locked_until = None
+                        if attempts >= LOCKOUT_THRESHOLD:
+                            backoff = min(
+                                LOCKOUT_BASE_SECONDS * (2 ** (attempts - LOCKOUT_THRESHOLD)),
+                                LOCKOUT_MAX_SECONDS,
+                            )
+                            locked_until = now + timedelta(seconds=backoff)
+                        connection.execute(text("""
+                            UPDATE pentest_agent.pilot_account
+                            SET failed_attempts = :attempts, locked_until = :locked_until
+                            WHERE username = :user
+                        """), {"attempts": attempts, "locked_until": locked_until, "user": username})
+                    invalid = True
+                else:
+                    if row.failed_attempts > 0 or row.locked_until is not None:
+                        connection.execute(text("""
+                            UPDATE pentest_agent.pilot_account
+                            SET failed_attempts = 0, locked_until = NULL
+                            WHERE username = :user
+                        """), {"user": username})
+                    user_id = row.user_id
+        if locked:
+            raise AccessError(429, "account_locked")
+        if invalid:
+            raise AccessError(401, "invalid_credentials")
+        return user_id
 
     def issue_token(self, user_id, username: str) -> str:
         token = token_urlsafe(32)

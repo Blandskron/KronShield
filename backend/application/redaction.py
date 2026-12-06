@@ -7,6 +7,9 @@ import re
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
+_PEM_PRIVATE_KEY_RE = re.compile(
+    r"-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]{0,32}PRIVATE KEY-----"
+)
 _SENSITIVE_HEADER_RE = re.compile(
     r"(?im)^(\s*(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)\s*:\s*)(.+)$"
 )
@@ -16,13 +19,29 @@ _API_KEY_RE = re.compile(
     r"\b(?:gsk_[A-Za-z0-9]{16,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|"
     r"AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35})\b"
 )
-_URL_RE = re.compile(r"https?://[^\s<>\"'`]+")
+_URL_RE = re.compile(
+    r"(?:https?|postgresql|postgres|redis|rediss|amqp|amqps|mongodb(?:\+srv)?|mysql)://[^\s<>\"'`]+"
+)
+_JSON_SECRET_RE = re.compile(
+    r'(?i)("(?:password|passwd|pwd|secret|client_secret|api_key|apikey|private_key|'
+    r'access_token|refresh_token|id_token|auth_token)"\s*:\s*")([^"\r\n]{1,512})(")'
+)
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _CARD_RE = re.compile(
     r"(?<![0-9A-Fa-f-])(?:\d{13,19}|\d{4}(?:[ -]\d{4}){2,3}(?:[ -]\d{1,3})?|\d{4}[ -]\d{6}[ -]\d{5})(?![0-9A-Fa-f-])"
 )
 _RUT_RE = re.compile(r"\b(\d{1,2}\.?\d{3}\.?\d{3})-([0-9Kk])\b")
 _IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+_IPV6_RE = re.compile(
+    r"(?<![0-9A-Fa-f:])(?:"
+    r"::ffff:(?:\d{1,3}\.){3}\d{1,3}"
+    r"|(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}"
+    r"|(?:[0-9A-Fa-f]{1,4}:){1,7}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,5})?"
+    r"|::(?:[0-9A-Fa-f]{1,4}:){0,5}[0-9A-Fa-f]{1,4}"
+    r"|::1"
+    r")(?:%[A-Za-z0-9._-]+)?(?![0-9A-Fa-f:])"
+)
+_IPV6_ULA = ipaddress.IPv6Network("fc00::/7")
 
 _SENSITIVE_QUERY_KEYS = frozenset({
     "token", "access_token", "id_token", "refresh_token", "api_key", "apikey", "key",
@@ -120,6 +139,12 @@ def redact_text(text: str) -> RedactionResult:
     counts: Counter[str] = Counter()
     current = text
 
+    def _sub_pem(_: re.Match[str]) -> str:
+        counts["PRIVATE_KEY"] += 1
+        return "[REDACTED:PRIVATE_KEY]"
+
+    current = _PEM_PRIVATE_KEY_RE.sub(_sub_pem, current)
+
     def _sub_header(match: re.Match[str]) -> str:
         counts["HEADER_SECRET"] += 1
         return f"{match.group(1)}[REDACTED:HEADER_SECRET]"
@@ -149,6 +174,15 @@ def redact_text(text: str) -> RedactionResult:
 
     current = _URL_RE.sub(lambda m: _redact_url_match(m, counts), current)
 
+    def _sub_json_secret(match: re.Match[str]) -> str:
+        value = match.group(2)
+        if value.startswith("[REDACTED:"):
+            return match.group(0)
+        counts["JSON_SECRET"] += 1
+        return f"{match.group(1)}[REDACTED:JSON_SECRET]{match.group(3)}"
+
+    current = _JSON_SECRET_RE.sub(_sub_json_secret, current)
+
     def _sub_email(_: re.Match[str]) -> str:
         counts["EMAIL"] += 1
         return "[REDACTED:EMAIL]"
@@ -172,6 +206,27 @@ def redact_text(text: str) -> RedactionResult:
         return match.group(0)
 
     current = _RUT_RE.sub(_sub_rut, current)
+
+    def _sub_private_ipv6(match: re.Match[str]) -> str:
+        raw = match.group(0)
+        candidate = raw.split("%", 1)[0]
+        try:
+            addr = ipaddress.IPv6Address(candidate)
+        except ValueError:
+            return raw
+        mapped = addr.ipv4_mapped
+        is_sensitive = (
+            (mapped is not None and (mapped.is_private or mapped.is_loopback or mapped.is_link_local))
+            or addr.is_loopback
+            or addr.is_link_local
+            or addr in _IPV6_ULA
+        )
+        if is_sensitive:
+            counts["PRIVATE_IP"] += 1
+            return "[REDACTED:PRIVATE_IP]"
+        return raw
+
+    current = _IPV6_RE.sub(_sub_private_ipv6, current)
 
     def _sub_private_ip(match: re.Match[str]) -> str:
         raw = match.group(0)

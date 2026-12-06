@@ -96,3 +96,42 @@ def test_redact_finding_handles_minimal_input():
     cleaned, counts = redact_finding({"type": "info", "detail": "Sin datos sensibles"})
     assert cleaned == {"type": "info", "detail": "Sin datos sensibles"}
     assert counts == {}
+
+
+def test_redact_text_covers_ipv6_non_http_uris_pem_and_json_secrets():
+    pem_block = (
+        "-----BEGIN " + "PRIVATE KEY-----\n"
+        + "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCsynthetic\n"
+        + "-----END " + "PRIVATE KEY-----"
+    )
+    pg_uri = "postgresql://" + "svc_user:synthDbPass99@db.internal:5432/kronshield"
+    redis_uri = "redis://" + ":synthRedisPass88@redis.internal:6379/0"
+    json_blob = '{"user":"ops","password":"' + "synthJsonPass77" + '","api_key":"' + "synthApiVal66" + '"}'
+    raw = (
+        f"PEM:\n{pem_block}\n"
+        f"PG: {pg_uri}\n"
+        f"REDIS: {redis_uri}\n"
+        f"JSON: {json_blob}\n"
+        "IPv6: ::1 fd12:3456:789a::1 fe80::1%eth0 ::ffff:10.0.0.5"
+    )
+
+    result = redact_text(raw)
+    for leaked in (
+        "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCsynthetic",
+        "synthDbPass99",
+        "synthRedisPass88",
+        "synthJsonPass77",
+        "synthApiVal66",
+        "fd12:3456:789a::1",
+        "fe80::1%eth0",
+        "::ffff:10.0.0.5",
+    ):
+        assert leaked not in result.text
+    assert "[REDACTED:PRIVATE_KEY]" in result.text
+    assert "[REDACTED:URL_CREDENTIAL]" in result.text
+    assert "[REDACTED:JSON_SECRET]" in result.text
+    assert "[REDACTED:PRIVATE_IP]" in result.text
+    assert result.counts["PRIVATE_KEY"] == 1
+    assert result.counts["URL_CREDENTIAL"] == 2
+    assert result.counts["JSON_SECRET"] == 2
+    assert result.counts["PRIVATE_IP"] == 4

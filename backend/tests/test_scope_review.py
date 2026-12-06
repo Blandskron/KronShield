@@ -122,3 +122,62 @@ def test_scope_review_html_escapes_text_and_is_reproducible():
     assert hostile not in rendered and rendered.count("&lt;script&gt;") == 3
     assert "default-src 'none'" in rendered
     assert review_id in rendered and "a" * 64 in rendered
+
+
+def test_scope_review_propagates_attribution_third_party_and_missing_document():
+    org, project, authorization_id, assessment_id = (str(uuid4()) for _ in range(4))
+    selected = {"authorization_id": authorization_id, "assessment_id": assessment_id}
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    record = {
+        "revision": 1,
+        "status": "approved",
+        "delegator_id": uuid4(),
+        "verifier_id": uuid4(),
+        "document_evidence_id": uuid4(),
+        "document_digest": "c" * 64,
+        "limits": {},
+        "valid_from": now,
+        "valid_until": now + timedelta(hours=1),
+        "environment": "lab",
+        "scope_rules": [
+            {
+                "effect": "allow",
+                "kind": "fqdn",
+                "destination": "partner.example.net",
+                "attribution": "third_party",
+                "third_party_id": "vendor-01",
+            },
+        ],
+    }
+    matching_target = {
+        "id": uuid4(),
+        "canonical_address": "https://partner.example.net/",
+        "version": 1,
+        "environment": "lab",
+        "attribution": "third_party",
+        "third_party_id": "vendor-01",
+    }
+    wrong_vendor_target = {
+        "id": uuid4(),
+        "canonical_address": "https://partner.example.net/",
+        "version": 1,
+        "environment": "lab",
+        "attribution": "third_party",
+        "third_party_id": "vendor-99",
+    }
+    state = {"state": "active", "version": 1, "kill_switch": False}
+
+    allowed = review(org, project, state, selected, record, 1, [matching_target], now)
+    assert allowed["status"] == "reviewed"
+    assert allowed["denials"] == []
+    assert allowed["targets"][0]["reason"] == "allowed"
+
+    denied = review(org, project, state, selected, record, 1, [wrong_vendor_target], now)
+    assert denied["status"] == "blocked"
+    assert denied["targets"][0]["reason"] == "third_party_not_allowed"
+
+    no_doc = {**record, "document_evidence_id": None}
+    blocked_doc = review(org, project, state, selected, no_doc, 1, [matching_target], now)
+    assert blocked_doc["status"] == "blocked"
+    assert "authorization_document_missing" in blocked_doc["denials"]
+    assert blocked_doc["authorization"]["document_evidence_id"] is None

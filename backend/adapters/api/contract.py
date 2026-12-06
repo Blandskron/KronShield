@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
-SCHEMA_REVISION = "0023_security_audit_log"
+SCHEMA_REVISION = "0024_rls_and_retention_hardening"
 API_VERSION = "1.0.0"
 
 

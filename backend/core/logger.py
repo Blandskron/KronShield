@@ -1,5 +1,6 @@
 """Structured JSON logging with deterministic PII/secret redaction (PRIV-006)."""
 
+from collections import Counter
 from datetime import datetime, timezone
 import json
 import logging
@@ -15,6 +16,7 @@ class RedactingJSONFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         raw_message = record.getMessage()
         redacted = redact_text(raw_message)
+        total_counts: Counter[str] = Counter(redacted.counts)
         payload: dict[str, object] = {
             "timestamp": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(),
             "level": record.levelname,
@@ -24,9 +26,18 @@ class RedactingJSONFormatter(logging.Formatter):
         for attr in ("event", "request_id", "method", "path", "status", "duration_ms"):
             value = getattr(record, attr, None)
             if value is not None:
-                payload[attr] = redact_text(value).text if isinstance(value, str) else value
-        if redacted.counts:
-            payload["redactions"] = redacted.counts
+                if isinstance(value, str):
+                    attr_redacted = redact_text(value)
+                    payload[attr] = attr_redacted.text
+                    total_counts.update(attr_redacted.counts)
+                else:
+                    payload[attr] = value
+        if record.exc_info:
+            exc_redacted = redact_text(self.formatException(record.exc_info))
+            payload["exception"] = exc_redacted.text
+            total_counts.update(exc_redacted.counts)
+        if total_counts:
+            payload["redactions"] = dict(sorted(total_counts.items()))
         return json.dumps(payload, sort_keys=True, ensure_ascii=False)
 
 

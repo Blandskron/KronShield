@@ -30,10 +30,19 @@ def _scope_rule(index: int, value: dict) -> ScopeRule:
         address = ip_address(address)
     elif value["kind"] == "application":
         address = canonical_host(address)
+    raw_attribution = value.get("attribution")
     return ScopeRule(
-        id=str(index), effect=RuleEffect(value["effect"]), destination=address,
-        subdomains=value["kind"] == "subdomain", scheme=value.get("scheme"),
-        ports=frozenset(value.get("ports") or ()), path_prefix=value.get("path_prefix"),
+        id=str(index),
+        effect=RuleEffect(value["effect"]),
+        destination=address,
+        subdomains=value["kind"] == "subdomain",
+        scheme=value.get("scheme"),
+        ports=frozenset(value.get("ports") or ()),
+        path_prefix=value.get("path_prefix"),
+        methods=frozenset(value.get("methods") or ()),
+        techniques=frozenset(value.get("techniques") or ()),
+        attribution=Attribution(raw_attribution) if raw_attribution is not None else None,
+        third_party_id=value.get("third_party_id"),
     )
 
 
@@ -53,7 +62,10 @@ def review(
     authorization = Authorization(
         id=selection["authorization_id"], revision=record["revision"],
         organization_id=organization_id, project_id=project_id,
-        delegator_id=str(record["delegator_id"]), document_reference=str(record["document_evidence_id"]),
+        delegator_id=str(record["delegator_id"]),
+        document_reference=(
+            str(record["document_evidence_id"]) if record["document_evidence_id"] else "missing-document-evidence"
+        ),
         document_sha256=record["document_digest"], status=AuthorizationStatus(record["status"]),
         valid_from=record["valid_from"], valid_until=record["valid_until"], environment=record["environment"],
         techniques=frozenset({REVIEW_OPERATION}),

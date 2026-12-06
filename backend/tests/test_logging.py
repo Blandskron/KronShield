@@ -58,3 +58,32 @@ def test_configure_logger_supports_opt_in_rotating_file(tmp_path):
     parsed = json.loads(content)
     assert "bob@example.invalid" not in content
     assert "[REDACTED:EMAIL]" in parsed["message"]
+
+
+def test_redacting_json_formatter_preserves_and_redacts_exc_info():
+    formatter = RedactingJSONFormatter()
+    secret_uri = "postgresql://" + "admin:synthExcPass123@db.local:5432/app"
+    try:
+        raise RuntimeError(f"Connection failed for {secret_uri} (alice@example.invalid)")
+    except RuntimeError:
+        import sys
+
+        exc_info = sys.exc_info()
+
+    record = logging.LogRecord(
+        name="pentest-agent",
+        level=logging.ERROR,
+        pathname=__file__,
+        lineno=1,
+        msg="Fallo controlado en repositorio",
+        args=(),
+        exc_info=exc_info,
+    )
+    parsed = json.loads(formatter.format(record))
+    assert "exception" in parsed
+    assert "synthExcPass123" not in parsed["exception"]
+    assert "alice@example.invalid" not in parsed["exception"]
+    assert "[REDACTED:URL_CREDENTIAL]" in parsed["exception"]
+    assert "[REDACTED:EMAIL]" in parsed["exception"]
+    assert parsed["redactions"]["URL_CREDENTIAL"] >= 1
+    assert parsed["redactions"]["EMAIL"] >= 1
