@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
-SCHEMA_REVISION = "0025_project_stop_and_pause"
+SCHEMA_REVISION = "0026_chain_of_custody"
 API_VERSION = "1.0.0"
 
 

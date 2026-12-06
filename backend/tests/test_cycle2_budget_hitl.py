@@ -172,7 +172,6 @@ def test_migration_0025_rls_and_pii_catalog_alignment():
     )
     catalog = (repo_root / "docs" / "compliance" / "schema-pii-catalog.yaml").read_text(encoding="utf-8")
 
-    assert SCHEMA_REVISION == "0025_project_stop_and_pause"
     assert f'schema_revision: "{SCHEMA_REVISION}"' in catalog
     assert "project_stop_event:" in catalog
     assert "analysis_pause_event:" in catalog

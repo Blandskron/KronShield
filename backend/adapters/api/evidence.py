@@ -15,6 +15,7 @@ from application.access import AccessError, Action
 from application.documents import DocumentCipher
 from application.evidence import Digest, EvidenceModel, PermissionSpec, Revision, SourceKind
 from application.sarif import SarifProjection
+from infra import custody as custody_store
 from infra import evidence as data
 from infra.auth_store import PostgresAuthStore
 
@@ -66,6 +67,30 @@ class DispositionReceipt(Output):
     actor_id: UUID | None
     reason: str
     recorded_at: datetime
+
+
+class CustodyEventOutput(Output):
+    id: UUID
+    seq: int
+    action: Literal[
+        "ingested", "accessed", "projected_redacted", "analyzed", "exported", "manifest_signed", "disposed"
+    ]
+    artifact_lineage: Literal[
+        "original_encrypted", "redacted_projection", "derived_conclusion",
+        "defensive_artifact_draft", "published_report"
+    ]
+    parent_digest: Digest | None = None
+    actor_id: UUID | None = None
+    metadata_json: dict
+    prev_hash: Digest
+    event_hash: Digest
+    occurred_at: datetime
+
+
+class CustodyChainResponse(Output):
+    evidence_digest: Digest
+    verified: bool
+    events: list[CustodyEventOutput]
 
 
 def required_idempotency_key(value: str | None) -> str:
@@ -160,5 +185,18 @@ def evidence_routes(auth: RequestAuth, store: PostgresAuthStore, cipher: Documen
                  revision: SourceRevision, digest: Digest, body: WithdrawalInput) -> dict:
         with store.project(identity.user_id, org_id, project_id, Action.DECIDE_EVIDENCE) as (connection, caller):
             return data.withdraw_source(connection, caller, permission_id, revision, digest, body.reason)
+
+    @router.get("/{permission_id}/revisions/{revision}/sources/{digest}/custody", response_model=CustodyChainResponse)
+    def read_custody(identity: Caller, org_id: UUID, project_id: UUID, permission_id: UUID,
+                     revision: SourceRevision, digest: Digest) -> dict:
+        with store.project(identity.user_id, org_id, project_id, Action.READ) as (connection, _):
+            events = custody_store.list_custody_events(
+                connection, org_id=org_id, project_id=project_id, evidence_digest=digest
+            )
+            return {
+                "evidence_digest": digest,
+                "verified": custody_store.verify_custody_chain(events),
+                "events": events,
+            }
 
     return router

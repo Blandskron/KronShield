@@ -3,7 +3,7 @@
 from dotenv import load_dotenv
 from typer import Typer
 
-from cli import audit, report, web
+from cli import audit, evidence, report, web
 from cli.legacy import import_legacy
 from core.settings import configuration_path
 
@@ -20,6 +20,7 @@ app.add_typer(web.assessment, name="assessment")
 app.add_typer(web.plan, name="plan")
 app.add_typer(web.lab, name="lab")
 app.add_typer(web.privacy, name="privacy")
+app.add_typer(evidence.app, name="evidence")
 
 
 @app.callback()

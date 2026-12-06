@@ -3,8 +3,8 @@
 # Clases permitidas (pii_class): none | indirect | direct | credential | special_risk
 # Acciones DSAR permitidas (dsar_action): none | export | rectify | delete | pseudonymize | preserve_audit
 
-schema_revision: "0025_project_stop_and_pause"
-catalog_version: "1.5.0"
+schema_revision: "0026_chain_of_custody"
+catalog_version: "1.6.0"
 
 postgres:
   schema: pentest_agent
@@ -106,6 +106,24 @@ postgres:
         actor_id: { pii_class: indirect, purpose: "hitl-audit", retention_rule: "org-retention-days", dsar_action: preserve_audit }
         reason: { pii_class: none, purpose: "hitl-justification", retention_rule: "org-retention-days", dsar_action: preserve_audit }
         created_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "org-retention-days", dsar_action: none }
+
+    evidence_custody_event:
+      rls_required: true
+      legal_basis: "legal_obligation"
+      columns:
+        id: { pii_class: none, purpose: "custody-event-id", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        org_id: { pii_class: none, purpose: "tenant-isolation", retention_rule: "legal-mandate-retention", dsar_action: none }
+        project_id: { pii_class: none, purpose: "project-scope", retention_rule: "legal-mandate-retention", dsar_action: none }
+        evidence_digest: { pii_class: none, purpose: "evidence-integrity", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        seq: { pii_class: none, purpose: "custody-chain-sequence", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        action: { pii_class: none, purpose: "custody-action-type", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        artifact_lineage: { pii_class: none, purpose: "evidence-lineage-class", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        parent_digest: { pii_class: none, purpose: "provenance-link", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        actor_id: { pii_class: indirect, purpose: "custody-accountability", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        metadata_json: { pii_class: none, purpose: "redacted-custody-metadata", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        prev_hash: { pii_class: none, purpose: "tamper-evident-chain", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        event_hash: { pii_class: none, purpose: "tamper-evident-chain", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
+        occurred_at: { pii_class: none, purpose: "audit-timestamp", retention_rule: "legal-mandate-retention", dsar_action: preserve_audit }
 
     project_membership:
       rls_required: true
