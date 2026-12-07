@@ -23,13 +23,17 @@ El resultado `0  0` confirma que ambos `main` apuntan al mismo historial. Para c
 
 ## Entorno local
 
-Desde la raíz del repositorio, instala Python 3.10 o posterior, uv, Node.js 24 y Docker Compose para las pruebas con servicios. CI prueba Python 3.10 y 3.14 en Ubuntu y Windows.
+Desde la raíz del repositorio, instala Python 3.12 o posterior, uv, Node.js 24 y Docker Compose para las pruebas con servicios. CI prueba Python 3.12 y 3.14 en Ubuntu y Windows.
 
 ```bash
 uv sync --locked --no-editable --extra api --extra postgres
-uv run --no-sync python -m pytest
+uv run --no-sync python -m pytest --cov=kronshield --cov-fail-under=50
 uv run --no-sync python -m flake8 backend contracts deploy --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
+uv run --no-sync ruff check backend contracts deploy
+uv run --no-sync mypy
 npm --prefix frontend ci
+npm --prefix frontend run lint
+npm --prefix frontend run test:unit
 npm --prefix frontend run build
 ```
 

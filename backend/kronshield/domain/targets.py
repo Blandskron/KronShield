@@ -75,7 +75,7 @@ def canonical_http_target(
     if parts.scheme not in {"http", "https"} or authority is None:
         raise ValueError("Expected an absolute HTTP(S) URL")
     hostname, port_text = authority.groups()
-    host: Host
+    host: str | Address
     if hostname.startswith("["):
         try:
             host = canonical_address(IPv6Address(hostname[1:-1]))

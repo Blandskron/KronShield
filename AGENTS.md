@@ -6,7 +6,7 @@
 
 | Componente | Tecnología | Gestor / Runtime | Ubicación |
 |---|---|---|---|
-| Backend, API, CLI y migraciones | Python `>=3.10`, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Typer, PostgreSQL 17 | `uv` (`pyproject.toml`, `uv.lock`) | `backend/` (`adapters/`, `application/`, `cli/`, `core/`, `domain/`, `gpt/`, `infra/`, `reports/`, `migrations/`, `tests/`, `integration/`, `scripts/`) |
+| Backend, API, CLI y migraciones | Python `>=3.12`, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Typer, PostgreSQL 17 | `uv` (`pyproject.toml`, `uv.lock`) | `backend/kronshield/` (`adapters/`, `application/`, `cli/`, `core/`, `domain/`, `gpt/`, `infra/`, `llm/`, `reports/`) + `backend/` (`migrations/`, `tests/`, `integration/`, `scripts/`) |
 | Frontend Web | React 19, TypeScript 5.9, Vite 8, TanStack Query, Tailwind CSS 4 | Node `24` + `npm` (`frontend/package-lock.json`) | `frontend/` |
 | Despliegue local e inferencia optativa | Docker Compose, Nginx unprivileged, `llama.cpp` (`Qwen2.5-1.5B-Instruct` GGUF, SHA-256 verificado, red `internal: true`) | Docker Compose | `deploy/` (`Dockerfile`, `compose*.yaml`, `gateway.conf`, `pilot.py`) |
 
@@ -16,7 +16,9 @@
 # Dependencias y pruebas Python (suite hermética sin red)
 uv sync --locked --no-editable --extra api --extra postgres
 uv run --no-sync python -m flake8 backend contracts deploy --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
-uv run --no-sync python -m pytest
+uv run --no-sync ruff check backend contracts deploy
+uv run --no-sync mypy
+uv run --no-sync python -m pytest --cov=kronshield --cov-fail-under=50
 
 # Integración PostgreSQL 17 (requiere PENTEST_AGENT_TEST_POSTGRES_ADMIN_URL)
 uv run --no-sync python -m pytest backend/integration
@@ -24,6 +26,8 @@ uv run --no-sync python -m pytest backend/integration
 # Contrato OpenAPI v1 y Frontend
 uv run --no-sync python -m contracts.export --check
 npm --prefix frontend run contract
+npm --prefix frontend run lint
+npm --prefix frontend run test:unit
 npm --prefix frontend run build
 npm --prefix frontend test
 ```
@@ -31,8 +35,8 @@ npm --prefix frontend test
 ## 3. Reglas obligatorias para agentes
 
 1. **Nunca habilites ejecución activa contra objetivos externos** ni elimines los guardas de autorización/alcance (`execution: disabled`).
-2. **Aislamiento multi-tenant obligatorio:** Toda tabla nueva en el esquema `pentest_agent` DEBE incluir `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY` y políticas explícitas para `pentest_agent_runtime`, actualizar `SCHEMA_REVISION` en `adapters/api/contract.py` y registrarse en [docs/compliance/schema-pii-catalog.yaml](docs/compliance/schema-pii-catalog.yaml).
-3. **Paridad de contrato API:** Tras cualquier cambio en `adapters/api/`, ejecuta `uv run --no-sync python -m contracts.export` y `npm --prefix frontend run contract` sin introducir *breaking changes* en OpenAPI v1.
+2. **Aislamiento multi-tenant obligatorio:** Toda tabla nueva en el esquema `pentest_agent` DEBE incluir `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY` y políticas explícitas para `pentest_agent_runtime`, actualizar `SCHEMA_REVISION` en `backend/kronshield/adapters/api/contract.py` y registrarse en [docs/compliance/schema-pii-catalog.yaml](docs/compliance/schema-pii-catalog.yaml).
+3. **Paridad de contrato API:** Tras cualquier cambio en `backend/kronshield/adapters/api/`, ejecuta `uv run --no-sync python -m contracts.export` y `npm --prefix frontend run contract` sin introducir *breaking changes* en OpenAPI v1.
 4. **Cero secretos reales ni literales detectables:** Nunca leas ni expongas `config/.env` ni claves reales. En pruebas de redacción/DLP, construye cadenas sintéticas dinámicamente para evitar falsos positivos en `kronforge validate` y `gitleaks`.
 5. **Solo datos sintéticos en pruebas:** Nunca relajes, omitas ni elimines pruebas para hacer pasar un gate.
 6. **Aprobación humana obligatoria para acciones sensibles:** Toda operación sensible —incluyendo migraciones en producción, cambios de políticas RLS/permisos, infraestructura crítica, publicación de releases o activación de proveedores externos— requiere **aprobación humana explícita** antes de ejecutarse (`Auditar → Planificar → Aprobar → Aplicar → Validar`).
