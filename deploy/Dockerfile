@@ -12,7 +12,7 @@ FROM nginxinc/nginx-unprivileged:alpine@sha256:b5047b9b76845eac124358373c6852377
 COPY deploy/gateway.conf /etc/nginx/conf.d/default.conf
 COPY --from=web /web/dist/ /usr/share/nginx/html/
 
-FROM python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d AS python
+FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS python
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PATH="/app/.venv/bin:$PATH" UV_PYTHON_DOWNLOADS=never
 RUN pip install --no-cache-dir uv==0.12.8
