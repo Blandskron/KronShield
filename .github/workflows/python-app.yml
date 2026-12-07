@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python: ["3.10", "3.14"]
+        python: ["3.12", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,10 +32,14 @@ jobs:
         run: test -z "$(git ls-files -ci --exclude-standard)"
       - name: Install locked dependencies and CLI
         run: uv sync --locked --no-editable --extra api
-      - name: Lint
-        run: uv run --no-sync flake8 backend contracts deploy --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
-      - name: Test
-        run: uv run --no-sync python -m pytest
+      - name: Lint (flake8 + ruff)
+        run: |
+          uv run --no-sync flake8 backend contracts deploy --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
+          uv run --no-sync ruff check backend contracts deploy
+      - name: Type-check (mypy)
+        run: uv run --no-sync mypy
+      - name: Test with coverage
+        run: uv run --no-sync python -m pytest --cov=kronshield --cov-report=term-missing --cov-fail-under=50
       - name: Smoke-test installed CLI from another directory
         working-directory: ${{ runner.temp }}
         shell: pwsh
@@ -78,7 +82,7 @@ jobs:
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
           version: "0.12.8"
-          python-version: "3.10"
+          python-version: "3.12"
       - run: uv sync --locked --no-editable --extra api --extra postgres
       - name: Verify migrations and tenant isolation
         env:
@@ -94,8 +98,8 @@ jobs:
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
           version: "0.12.8"
-          python-version: "3.10"
-      - run: uv sync --locked --no-editable --extra api --python 3.10
+          python-version: "3.12"
+      - run: uv sync --locked --no-editable --extra api --python 3.12
       - run: uv run --no-sync python -m contracts.export --check
       - name: Find the previously published contract
         if: github.event_name == 'pull_request'
@@ -127,6 +131,10 @@ jobs:
       - run: npm run contract
         working-directory: frontend
       - run: git diff --exit-code -- frontend/src/api.generated.ts
+      - run: npm run lint
+        working-directory: frontend
+      - run: npm run test:unit
+        working-directory: frontend
       - run: npm run build
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
@@ -179,7 +187,7 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --locked --no-editable --extra api --extra postgres
       - name: SAST (Bandit)
-        run: uvx bandit -r backend/adapters backend/application backend/cli backend/core backend/domain backend/gpt backend/infra backend/reports -ll -ii
+        run: uvx bandit -r backend/kronshield -ll -ii
       - name: Python dependency audit (pip-audit)
         run: |
           uv pip freeze --python .venv | grep -vE '^(blandskron-pentest-agent([ =@]|$)|-e )' > /tmp/requirements-audit.txt
@@ -201,6 +209,13 @@ jobs:
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Container & IaC scan (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: "config"
+          scan-ref: "deploy"
+          severity: "CRITICAL,HIGH"
+          exit-code: "0"
       - name: Upload SBOM artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

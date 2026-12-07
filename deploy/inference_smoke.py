@@ -3,11 +3,11 @@
 import argparse
 from time import perf_counter
 
-from application.analyses import Usage, pilot_budget
-from application.analysis_proposals import DraftProposal, generate_proposal, prepare_proposal
-from application.scope_review import fingerprint
-from domain.team_modes import TEAM_CATALOG, TeamId
-from infra.local_inference import MODEL, LocalProposalProvider
+from kronshield.application.analyses import Usage, pilot_budget
+from kronshield.application.analysis_proposals import DraftProposal, generate_proposal, prepare_proposal
+from kronshield.application.scope_review import fingerprint
+from kronshield.domain.team_modes import TEAM_CATALOG, TeamId
+from kronshield.infra.local_inference import MODEL, LocalProposalProvider
 
 
 def main() -> int:

@@ -4,10 +4,10 @@ from ipaddress import ip_address, ip_network
 
 import pytest
 
-from application.policy import ScopeReason, evaluate_scope
-from application.scope_review import REVIEW_OPERATION, canonical_json, fingerprint, review
-from domain.authorization import Attribution, Authorization, AuthorizationStatus, RuleEffect, ScopeRule, ScopeTarget
-from domain.targets import canonical_host, canonical_http_target
+from kronshield.application.policy import ScopeReason, evaluate_scope
+from kronshield.application.scope_review import REVIEW_OPERATION, canonical_json, fingerprint, review
+from kronshield.domain.authorization import Attribution, Authorization, AuthorizationStatus, RuleEffect, ScopeRule, ScopeTarget
+from kronshield.domain.targets import canonical_host, canonical_http_target
 
 
 START = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)

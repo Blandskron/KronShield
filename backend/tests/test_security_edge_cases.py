@@ -13,14 +13,14 @@ from uuid import uuid4
 
 import pytest
 
-from adapters.api.contract import SCHEMA_REVISION
-from application.access import AccessError
-from application.documents import DocumentCipher
-from application.policy import ScopeReason, evaluate_scope
-from application.redaction import redact_text
-from application.sarif import read_report as read_sarif
-from application.scope_review import review
-from domain.authorization import (
+from kronshield.adapters.api.contract import SCHEMA_REVISION
+from kronshield.application.access import AccessError
+from kronshield.application.documents import DocumentCipher
+from kronshield.application.policy import ScopeReason, evaluate_scope
+from kronshield.application.redaction import redact_text
+from kronshield.application.sarif import read_report as read_sarif
+from kronshield.application.scope_review import review
+from kronshield.domain.authorization import (
     Attribution,
     Authorization,
     AuthorizationStatus,
@@ -29,9 +29,9 @@ from domain.authorization import (
     ScopeTarget,
     canonical_address,
 )
-from domain.budget import BudgetExceeded, BudgetLimits, ExecutionBudget
-from domain.targets import AddressPolicy, canonical_host, canonical_http_target
-from infra.pilot_auth import LOCKOUT_THRESHOLD, PilotStore, _password_hash
+from kronshield.domain.budget import BudgetExceeded, BudgetLimits, ExecutionBudget
+from kronshield.domain.targets import AddressPolicy, canonical_host, canonical_http_target
+from kronshield.infra.pilot_auth import LOCKOUT_THRESHOLD, PilotStore, _password_hash
 
 
 # ---------------------------------------------------------------------------

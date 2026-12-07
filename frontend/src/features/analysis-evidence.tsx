@@ -260,7 +260,6 @@ export function EvidencePermission({ ctx, id, planId, frozen }: {
   const current = !frozen && record.status === "approved" &&
     Date.parse(record.spec.valid_from) <= Date.now() && Date.now() < Date.parse(record.spec.valid_until);
   const owner = isEvidenceRequester(ctx, record);
-  const yellow = record.spec.mode_id === "yellow";
   const canDecide = !frozen && ctx.permissions.includes("evidence:decide") &&
     record.status !== "revoked" && record.requester_id !== ctx.user;
   return <div className="section-stack">

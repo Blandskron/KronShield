@@ -6,9 +6,9 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from adapters.api.contract import SCHEMA_REVISION
-from application.evidence import Classification, Source, SourceKind
-from domain.team_modes import TEAM_CATALOG, TeamId, ToolId
+from kronshield.adapters.api.contract import SCHEMA_REVISION
+from kronshield.application.evidence import Classification, Source, SourceKind
+from kronshield.domain.team_modes import TEAM_CATALOG, TeamId, ToolId
 
 
 def test_all_nine_specialties_are_eligible_for_offline_analysis():

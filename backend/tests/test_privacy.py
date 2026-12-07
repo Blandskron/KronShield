@@ -7,19 +7,19 @@ from pathlib import Path
 from unittest.mock import Mock
 from uuid import uuid4
 
-from adapters.api.auth import RequestAuth, RequestIdentity
-from adapters.api.privacy import ConsentInput, privacy_routes
-from application.authentication import Authentication
-from application.privacy import (
+from kronshield.adapters.api.auth import RequestAuth, RequestIdentity
+from kronshield.adapters.api.privacy import ConsentInput, privacy_routes
+from kronshield.application.authentication import Authentication
+from kronshield.application.privacy import (
     DEFAULT_PRIVACY_NOTICE_SUMMARY,
     DEFAULT_PRIVACY_NOTICE_VERSION,
     build_ts27560_receipt,
     consent_proof_digest,
     notice_content_sha256,
 )
-from application.report_input import SavedAudit
-from infra import privacy as privacy_store
-from reports.report_html import generate_audit_html_report
+from kronshield.application.report_input import SavedAudit
+from kronshield.infra import privacy as privacy_store
+from kronshield.reports.report_html import generate_audit_html_report
 
 
 def test_privacy_notice_digest_and_ts27560_receipt_are_deterministic():
@@ -84,7 +84,7 @@ def test_privacy_api_routes_grant_list_receipt_and_revoke(monkeypatch):
             yield Mock()
 
     store = Mock(engine=FakeEngine())
-    monkeypatch.setattr("adapters.api.privacy.tenant_transaction", fake_tx)
+    monkeypatch.setattr("kronshield.adapters.api.privacy.tenant_transaction", fake_tx)
     monkeypatch.setattr(privacy_store, "active_notice", lambda _c: {
         "version": "v1",
         "locale": "es",

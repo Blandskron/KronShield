@@ -4,7 +4,7 @@ import json
 
 from alembic import op
 
-from application.privacy import (
+from kronshield.application.privacy import (
     DEFAULT_PRIVACY_NOTICE_EFFECTIVE_FROM,
     DEFAULT_PRIVACY_NOTICE_LOCALE,
     DEFAULT_PRIVACY_NOTICE_SUMMARY,

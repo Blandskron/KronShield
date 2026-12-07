@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from typer.testing import CliRunner
 
-from application.legacy_import import FileFormat, parse_source, read_source
+from kronshield.application.legacy_import import FileFormat, parse_source, read_source
 from main import app
 
 

@@ -47,7 +47,7 @@ services:
   api:
     <<: *backend
     build: { context: .., dockerfile: deploy/Dockerfile, target: python }
-    command: ["uvicorn", "--factory", "adapters.api.app:create_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    command: ["uvicorn", "--factory", "kronshield.adapters.api.app:create_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
     environment:
       PENTEST_AGENT_AUTH_MODE: pilot
       PENTEST_AGENT_WEB_ORIGIN: http://localhost:${PILOT_PORT:-8080}

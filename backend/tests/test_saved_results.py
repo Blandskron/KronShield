@@ -10,12 +10,12 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 from typer.testing import CliRunner
 
-from application.report_input import SavedAudit
-from domain.models import Finding, FindingType
-from infra import artifacts
-from infra.db import Base
-from infra.models import FindingORM, OfflineFindingORM, OfflineResultORM
-from infra.repository import save_findings, save_offline_result
+from kronshield.application.report_input import SavedAudit
+from kronshield.domain.models import Finding, FindingType
+from kronshield.infra import artifacts
+from kronshield.infra.db import Base
+from kronshield.infra.models import FindingORM, OfflineFindingORM, OfflineResultORM
+from kronshield.infra.repository import save_findings, save_offline_result
 
 
 @pytest.fixture

@@ -3,9 +3,9 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from application.access import AccessError
-from application.analyses import AnalysisDraft, Usage, check_budget, pilot_budget
-from domain.team_modes import TEAM_CATALOG, TeamId
+from kronshield.application.access import AccessError
+from kronshield.application.analyses import AnalysisDraft, Usage, check_budget, pilot_budget
+from kronshield.domain.team_modes import TEAM_CATALOG, TeamId
 
 
 def test_immutable_analysis_request_requires_unique_source_digests():

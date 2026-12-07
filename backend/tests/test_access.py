@@ -2,7 +2,7 @@ from uuid import uuid4
 
 import pytest
 
-from application.access import AccessError, Action, authorize_project
+from kronshield.application.access import AccessError, Action, authorize_project
 
 
 @pytest.mark.parametrize(("role", "allowed"), [

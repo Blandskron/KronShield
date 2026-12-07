@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from adapters.api.contract import SCHEMA_REVISION
-from application.green_synthesizer import (
+from kronshield.adapters.api.contract import SCHEMA_REVISION
+from kronshield.application.green_synthesizer import (
     DefensiveArtifactRequest,
     synthesize_defensive_artifact,
 )
-from application.green_validators import (
+from kronshield.application.green_validators import (
     validate_hardening_policy,
     validate_nginx_config,
     validate_sigma_rule,

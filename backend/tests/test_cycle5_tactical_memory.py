@@ -6,8 +6,8 @@ from uuid import uuid4
 
 import pytest
 
-from adapters.api.contract import SCHEMA_REVISION
-from application.tactical_memory import (
+from kronshield.adapters.api.contract import SCHEMA_REVISION
+from kronshield.application.tactical_memory import (
     TacticalMemoryRejected,
     TacticalPatternInput,
     build_safe_memory_context,

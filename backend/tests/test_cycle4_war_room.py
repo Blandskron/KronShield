@@ -5,15 +5,15 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from adapters.api.contract import SCHEMA_REVISION
-from core.telemetry import (
+from kronshield.adapters.api.contract import SCHEMA_REVISION
+from kronshield.core.telemetry import (
     RedactedSpan,
     format_traceparent,
     new_trace_context,
     parse_traceparent,
     sanitize_war_room_payload,
 )
-from infra.war_room import format_sse_event
+from kronshield.infra.war_room import format_sse_event
 
 
 def test_war_room_sanitizer_strips_cot_prompts_and_redacts_pii():

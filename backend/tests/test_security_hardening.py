@@ -11,11 +11,11 @@ from uuid import uuid4
 import pytest
 from starlette.requests import Request
 
-from adapters.api.app import create_app
-from adapters.api.auth import RequestAuth, auth_routes
-from application.access import AccessError
-from application.authentication import Authentication, WebSession
-from infra.pilot_auth import LOCKOUT_THRESHOLD, PilotStore, _password_hash
+from kronshield.adapters.api.app import create_app
+from kronshield.adapters.api.auth import RequestAuth, auth_routes
+from kronshield.application.access import AccessError
+from kronshield.application.authentication import Authentication, WebSession
+from kronshield.infra.pilot_auth import LOCKOUT_THRESHOLD, PilotStore, _password_hash
 
 ROOT = Path(__file__).resolve().parents[2]
 

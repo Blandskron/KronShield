@@ -2,13 +2,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from application.audit_service import ActiveAuditDisabled, Profile, audit_website, prepare_plan
-from application.policy import ScopeReason
-from core import recon, scanner, sqli, xss
-from domain.authorization import Attribution, Authorization, AuthorizationStatus, RuleEffect, ScopeRule
-from domain.budget import BudgetLimits
-from domain.targets import canonical_http_target
-from gpt import client, prompts
+from kronshield.application.audit_service import ActiveAuditDisabled, Profile, audit_website, prepare_plan
+from kronshield.application.policy import ScopeReason
+from kronshield.core import recon, scanner, sqli, xss
+from kronshield.domain.authorization import Attribution, Authorization, AuthorizationStatus, RuleEffect, ScopeRule
+from kronshield.domain.budget import BudgetLimits
+from kronshield.domain.targets import canonical_http_target
+from kronshield.gpt import client, prompts
 
 
 def test_legacy_application_entry_point_denies_even_when_given_a_token():

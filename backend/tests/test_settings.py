@@ -1,7 +1,7 @@
 import pytest
 
-from core import settings
-from domain.budget import BudgetLimits
+from kronshield.core import settings
+from kronshield.domain.budget import BudgetLimits
 
 
 @pytest.fixture

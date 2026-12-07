@@ -7,10 +7,9 @@ name = "blandskron-pentest-agent"
 version = "0.2.0"
 description = "CLI for audit planning, offline evidence analysis, and reporting"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
     "dnspython>=2.8,<3",
-    "groq>=1.7",
     "httpx>=0.27",
     "idna>=3,<4",
     "pydantic>=2,<3",
@@ -21,21 +20,57 @@ dependencies = [
 ]
 
 [project.scripts]
-pentest-agent = "cli.entrypoint:app"
-kronshield = "cli.entrypoint:app"
+pentest-agent = "kronshield.cli.entrypoint:app"
+kronshield = "kronshield.cli.entrypoint:app"
 
 [project.optional-dependencies]
+ai-external = ["groq>=1.7"]
 postgres = ["alembic>=1.15,<2", "psycopg[binary]>=3.2,<4"]
 
 api = ["cryptography>=44", "fastapi>=0.120,<1", "PyJWT[crypto]>=2.10,<3", "uvicorn>=0.34,<1"]
 
 [dependency-groups]
-dev = ["flake8>=7,<8", "pytest>=8,<10"]
+dev = [
+    "flake8>=7,<8",
+    "mypy>=1.15,<2",
+    "pytest>=8,<10",
+    "pytest-cov>=6,<8",
+    "ruff>=0.11,<1",
+]
 
 [tool.setuptools]
 package-dir = {"" = "backend"}
-packages = ["adapters", "adapters.api", "application", "cli", "core", "domain", "gpt", "infra", "reports"]
+packages = [
+    "kronshield",
+    "kronshield.adapters",
+    "kronshield.adapters.api",
+    "kronshield.application",
+    "kronshield.cli",
+    "kronshield.core",
+    "kronshield.domain",
+    "kronshield.gpt",
+    "kronshield.infra",
+    "kronshield.llm",
+    "kronshield.reports",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 pythonpath = ["backend", "."]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82", "F401", "F841", "E711", "E712", "E722"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+files = [
+    "backend/kronshield/domain",
+    "backend/kronshield/llm",
+]

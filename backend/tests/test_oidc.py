@@ -10,9 +10,9 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from adapters.api.oidc import OIDCProvider, OIDCSettings
-from application.access import AccessError
-from application.authentication import Identity, LoginAttempt
+from kronshield.adapters.api.oidc import OIDCProvider, OIDCSettings
+from kronshield.application.access import AccessError
+from kronshield.application.authentication import Identity, LoginAttempt
 
 
 @pytest.fixture(scope="module")

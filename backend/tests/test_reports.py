@@ -12,11 +12,11 @@ import httpx
 import pytest
 from groq import Groq
 
-from application.report_input import SavedAudit
-from core import report
-from gpt import client
-from infra import artifacts
-from reports.report_html import generate_audit_html_report, generate_html_report, render_analysis_report
+from kronshield.application.report_input import SavedAudit
+from kronshield.core import report
+from kronshield.gpt import client
+from kronshield.infra import artifacts
+from kronshield.reports.report_html import generate_audit_html_report, generate_html_report, render_analysis_report
 
 
 def test_groq_summary_client_uses_mock_transport(monkeypatch):
@@ -217,7 +217,7 @@ def test_analysis_report_tags_local_inference_as_human_approved_ai():
 
 
 def test_summary_prompt_redacts_pii_and_excludes_raw_payload():
-    from gpt.prompts import summary_prompt
+    from kronshield.gpt.prompts import summary_prompt
 
     prompt = summary_prompt({
         "url": "https://scope.example/app?token=topsecret123",

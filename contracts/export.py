@@ -6,9 +6,9 @@ from base64 import b64encode
 from pathlib import Path
 from unittest.mock import Mock
 
-from adapters.api.app import build_app
-from adapters.api.auth import RequestAuth
-from application.documents import DocumentCipher
+from kronshield.adapters.api.app import build_app
+from kronshield.adapters.api.auth import RequestAuth
+from kronshield.application.documents import DocumentCipher
 
 
 def specification() -> dict:

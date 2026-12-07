@@ -4,7 +4,7 @@ from hashlib import sha256
 import pytest
 from pydantic import ValidationError
 
-from domain.team_modes import TEAM_CATALOG, ArtifactKind, TeamId, TeamMode, ToolId, build_catalog
+from kronshield.domain.team_modes import TEAM_CATALOG, ArtifactKind, TeamId, TeamMode, ToolId, build_catalog
 
 
 @pytest.mark.parametrize(("mode_id", "tool", "output"), [

@@ -3,9 +3,9 @@ from urllib.parse import parse_qsl, quote
 
 import pytest
 
-from core import sqli, xss
-from core.probe_query import encode_probe_query
-from domain.models import FindingConfidence, FindingStatus, FindingType
+from kronshield.core import sqli, xss
+from kronshield.core.probe_query import encode_probe_query
+from kronshield.domain.models import FindingConfidence, FindingStatus, FindingType
 
 
 MARKER = "<script>void 0</script>"

@@ -4,8 +4,8 @@ import httpx
 import pytest
 from sqlalchemy.exc import OperationalError
 
-from adapters.api.app import build_app
-from adapters.api.auth import RequestAuth
+from kronshield.adapters.api.app import build_app
+from kronshield.adapters.api.auth import RequestAuth
 
 
 @pytest.mark.anyio

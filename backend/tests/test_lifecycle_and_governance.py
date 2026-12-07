@@ -12,13 +12,13 @@ from uuid import uuid4
 import pytest
 from typer.testing import CliRunner
 
-from adapters.api.auth import RequestAuth, RequestIdentity
-from adapters.api.privacy import ExternalAIPolicyInput, privacy_routes
-from application.access import AccessError
-from application.authentication import Authentication
-from application.privacy import assert_external_provider_allowed
-from infra import audit_log
-from infra import privacy as privacy_store
+from kronshield.adapters.api.auth import RequestAuth, RequestIdentity
+from kronshield.adapters.api.privacy import ExternalAIPolicyInput, privacy_routes
+from kronshield.application.access import AccessError
+from kronshield.application.authentication import Authentication
+from kronshield.application.privacy import assert_external_provider_allowed
+from kronshield.infra import audit_log
+from kronshield.infra import privacy as privacy_store
 
 
 def test_audit_purge_local_removes_expired_files_and_vacuums_sqlite(tmp_path, monkeypatch):
@@ -80,8 +80,8 @@ def test_org_ai_policy_and_audit_events_require_org_admin(monkeypatch):
         yield Mock()
 
     store = Mock(engine=Mock())
-    monkeypatch.setattr("adapters.api.privacy.tenant_transaction", fake_tx)
-    monkeypatch.setattr("adapters.api.privacy.organization_role", lambda _c, _u, _o: role_state["role"])
+    monkeypatch.setattr("kronshield.adapters.api.privacy.tenant_transaction", fake_tx)
+    monkeypatch.setattr("kronshield.adapters.api.privacy.organization_role", lambda _c, _u, _o: role_state["role"])
     monkeypatch.setattr(privacy_store, "get_external_ai_policy", lambda _c, _o: {"enabled": False, "allowed_providers": []})
     monkeypatch.setattr(
         privacy_store,

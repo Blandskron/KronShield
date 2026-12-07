@@ -3,7 +3,7 @@
 import json
 import logging
 
-from core.logger import RedactingJSONFormatter, configure_logger
+from kronshield.core.logger import RedactingJSONFormatter, configure_logger
 
 
 def test_redacting_json_formatter_scrubs_secrets_and_pii():

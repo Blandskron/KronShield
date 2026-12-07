@@ -5,10 +5,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from application.policy import ScopeReason
-from application.resolve_target import DestinationDenied, DestinationReason, DnsRecords, ResolutionFailure, resolve_target
-from domain.authorization import Attribution, Authorization, AuthorizationStatus, RuleEffect, ScopeRule
-from domain.targets import AddressPolicy, canonical_http_target
+from kronshield.application.policy import ScopeReason
+from kronshield.application.resolve_target import DestinationDenied, DestinationReason, DnsRecords, ResolutionFailure, resolve_target
+from kronshield.domain.authorization import Attribution, Authorization, AuthorizationStatus, RuleEffect, ScopeRule
+from kronshield.domain.targets import AddressPolicy, canonical_http_target
 
 
 NOW = datetime(2026, 11, 17, 12, tzinfo=timezone.utc)

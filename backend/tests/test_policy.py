@@ -4,8 +4,8 @@ from ipaddress import ip_address, ip_network
 
 import pytest
 
-from application.policy import ScopeReason, evaluate_scope
-from domain.authorization import Attribution, Authorization, AuthorizationStatus, RuleEffect, ScopeRule, ScopeTarget
+from kronshield.application.policy import ScopeReason, evaluate_scope
+from kronshield.domain.authorization import Attribution, Authorization, AuthorizationStatus, RuleEffect, ScopeRule, ScopeTarget
 
 
 START = datetime(2026, 11, 17, 12, tzinfo=timezone.utc)

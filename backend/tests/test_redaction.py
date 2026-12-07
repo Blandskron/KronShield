@@ -2,7 +2,7 @@
 
 import pytest
 
-from application.redaction import redact_finding, redact_summary_payload, redact_text
+from kronshield.application.redaction import redact_finding, redact_summary_payload, redact_text
 
 
 _SYNTH_GROQ = "gsk_" + "syntheticGroqKey1234567890abcd"

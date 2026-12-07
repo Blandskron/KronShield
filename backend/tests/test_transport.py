@@ -12,14 +12,14 @@ import dns.rdatatype
 import dns.rrset
 import pytest
 
-from adapters import transport as adapter
-from adapters.dns import DnsResolver
-from application.resolve_target import DestinationDenied, DestinationReason, DnsRecords, ResolvedTarget, resolve_target
-from application.transport import TransportFailure, TransportReason
-from core import recon, scanner
-from domain.authorization import Attribution, Authorization, AuthorizationStatus, RuleEffect, ScopeRule, ScopeTarget
-from domain.budget import BudgetExceeded, BudgetLimits, BudgetReason, ExecutionBudget
-from domain.targets import AddressPolicy, canonical_http_target
+from kronshield.adapters import transport as adapter
+from kronshield.adapters.dns import DnsResolver
+from kronshield.application.resolve_target import DestinationDenied, DestinationReason, DnsRecords, ResolvedTarget, resolve_target
+from kronshield.application.transport import TransportFailure, TransportReason
+from kronshield.core import recon, scanner
+from kronshield.domain.authorization import Attribution, Authorization, AuthorizationStatus, RuleEffect, ScopeRule, ScopeTarget
+from kronshield.domain.budget import BudgetExceeded, BudgetLimits, BudgetReason, ExecutionBudget
+from kronshield.domain.targets import AddressPolicy, canonical_http_target
 
 
 IP = ip_address("8.8.8.8")

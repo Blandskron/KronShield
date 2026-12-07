@@ -5,11 +5,11 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from adapters.api.contract import Plan
-from application.access import AccessError
-from application.scope_review import fingerprint, review
-from infra import scope_reviews
-from reports.report_html import render_scope_review_report
+from kronshield.adapters.api.contract import Plan
+from kronshield.application.access import AccessError
+from kronshield.application.scope_review import fingerprint, review
+from kronshield.infra import scope_reviews
+from kronshield.reports.report_html import render_scope_review_report
 
 
 @pytest.mark.parametrize("change", ["revoked", "expired"])

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import yaml
 
-from adapters.api.contract import SCHEMA_REVISION
-from infra.db import Base
-import infra.models  # noqa: F401 — register ORM tables on Base.metadata
+from kronshield.adapters.api.contract import SCHEMA_REVISION
+from kronshield.infra.db import Base
+import kronshield.infra.models  # noqa: F401 — register ORM tables on Base.metadata
 
 CATALOG_PATH = Path(__file__).resolve().parents[2] / "docs" / "compliance" / "schema-pii-catalog.yaml"
 VALID_PII_CLASSES = {"none", "indirect", "direct", "credential", "special_risk"}

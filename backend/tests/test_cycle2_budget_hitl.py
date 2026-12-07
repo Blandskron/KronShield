@@ -8,13 +8,13 @@ from uuid import uuid4
 
 import pytest
 
-from adapters.api.app import ApiRateLimiter, build_app
-from adapters.api.auth import RequestAuth
-from adapters.api.contract import SCHEMA_REVISION
-from application.access import AccessError
-from application.documents import DocumentCipher
-from application.scope_review import review
-from domain.budget import (
+from kronshield.adapters.api.app import ApiRateLimiter, build_app
+from kronshield.adapters.api.auth import RequestAuth
+from kronshield.adapters.api.contract import SCHEMA_REVISION
+from kronshield.application.access import AccessError
+from kronshield.application.documents import DocumentCipher
+from kronshield.application.scope_review import review
+from kronshield.domain.budget import (
     BudgetLimits,
     ExecutionBudget,
     InferenceBudget,
@@ -22,8 +22,8 @@ from domain.budget import (
     InferenceBudgetLimits,
     InferenceBudgetReason,
 )
-from gpt import client as gpt_client
-from gpt import summarize
+from kronshield.gpt import client as gpt_client
+from kronshield.gpt import summarize
 
 
 def test_execution_budget_read_refunds_reserved_bytes_on_exception():

@@ -6,8 +6,8 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from application.access import AccessError
-from application.evidence import Source, project_upload
+from kronshield.application.access import AccessError
+from kronshield.application.evidence import Source, project_upload
 
 
 FIXTURE = Path(__file__).with_name("fixtures") / "yellow-sarif-2.1.0.json"

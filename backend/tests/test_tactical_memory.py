@@ -7,9 +7,9 @@ from hashlib import sha256
 
 import pytest
 
-from application.scope_review import canonical_json
-from application.tactical_memory_service import TacticalMemoryService
-from domain.tactical_memory import (
+from kronshield.application.scope_review import canonical_json
+from kronshield.application.tactical_memory_service import TacticalMemoryService
+from kronshield.domain.tactical_memory import (
     EXECUTION_DISABLED,
     PiiLeakageRejectedError,
     TacticalCategory,
@@ -253,3 +253,27 @@ def test_recall_emits_clean_observability_events_and_execution_remains_disabled(
     assert event.rejected_reason is None
     assert event.created_at == NOW
     assert service.execution == recorded.execution if hasattr(recorded, "execution") else service.execution == "disabled"
+
+
+def test_service_supports_audit_sink_strict_ip_mode_and_cycle5_bridge():
+    forwarded = []
+    service = TacticalMemoryService(
+        clock=lambda: NOW,
+        audit_sink=forwarded.append,
+        allowed_synthetic_ipv4=(),
+    )
+    with pytest.raises(PiiLeakageRejectedError):
+        service.record_lesson(
+            organization_id=ORG_A,
+            category="canonicalization_edge",
+            observation_summary="Synthetic IP 198.51.100.10 rejected in strict mode",
+            at=NOW,
+        )
+    assert len(forwarded) == 1
+    assert forwarded[0].action == "reject_pii_leak"
+
+    lesson = record(service)
+    candidate = service.to_cycle5_candidate(lesson, specialty="orange", now=NOW)
+    assert candidate.status == "candidate"
+    assert candidate.pattern_kind == "static_surface"
+    assert candidate.source_evidence_digest == lesson.fingerprint

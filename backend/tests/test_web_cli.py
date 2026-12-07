@@ -6,7 +6,7 @@ from uuid import uuid4
 import httpx
 from typer.testing import CliRunner
 
-from cli import web
+from kronshield.cli import web
 from main import app
 
 

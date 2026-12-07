@@ -9,17 +9,17 @@ from uuid import uuid4
 
 import pytest
 
-from adapters.api.auth import RequestAuth, RequestIdentity
-from adapters.api.privacy import (
+from kronshield.adapters.api.auth import RequestAuth, RequestIdentity
+from kronshield.adapters.api.privacy import (
     DSARCreateInput,
     ErasureInput,
     ProfileRectificationInput,
     privacy_routes,
 )
-from application.access import AccessError
-from application.authentication import Authentication, WebSession
-from application.privacy import pseudonymize_subject
-from infra import privacy as privacy_store
+from kronshield.application.access import AccessError
+from kronshield.application.authentication import Authentication, WebSession
+from kronshield.application.privacy import pseudonymize_subject
+from kronshield.infra import privacy as privacy_store
 
 
 def test_pseudonymize_subject_is_irreversible_and_unique():
@@ -41,7 +41,7 @@ def test_dsar_api_export_rectify_request_and_erasure(monkeypatch):
         yield Mock()
 
     store = Mock(engine=Mock())
-    monkeypatch.setattr("adapters.api.privacy.tenant_transaction", fake_tx)
+    monkeypatch.setattr("kronshield.adapters.api.privacy.tenant_transaction", fake_tx)
     monkeypatch.setattr(privacy_store, "export_personal_data", lambda _c, _u: {
         "schema_version": "kronshield-dsar-export-v1",
         "exported_at": now.isoformat(),

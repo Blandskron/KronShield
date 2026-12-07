@@ -5,15 +5,15 @@ from uuid import uuid4
 
 import pytest
 
-from application.access import AccessError
-from application.analyses import AnalysisDraft, CoverageScenario
-from application.analysis_dispatch import (
+from kronshield.application.access import AccessError
+from kronshield.application.analyses import AnalysisDraft, CoverageScenario
+from kronshield.application.analysis_dispatch import (
     OfflineInput, StepOutput, StepWork, capture_review, check_capability_result,
     code_review, coverage_review, dispatch_step, event_review, learning_brief,
     next_tool, remediation_comparison, risk_summary, tabletop_review,
 )
-from domain.team_modes import TEAM_CATALOG, TeamId, ToolId
-from reports.report_html import render_analysis_report
+from kronshield.domain.team_modes import TEAM_CATALOG, TeamId, ToolId
+from kronshield.reports.report_html import render_analysis_report
 
 
 def test_frozen_rainbow_only_admits_the_next_step():

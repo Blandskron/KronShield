@@ -2,8 +2,8 @@ from ipaddress import ip_address, ip_network
 
 import pytest
 
-from domain.authorization import Attribution
-from domain.targets import AddressPolicy, canonical_http_target
+from kronshield.domain.authorization import Attribution
+from kronshield.domain.targets import AddressPolicy, canonical_http_target
 
 
 def parse(url):

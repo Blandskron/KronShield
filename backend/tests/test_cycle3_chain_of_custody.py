@@ -7,16 +7,16 @@ from uuid import uuid4
 
 from typer.testing import CliRunner
 
-from adapters.api.contract import SCHEMA_REVISION
-from application.custody_manifest import (
+from kronshield.adapters.api.contract import SCHEMA_REVISION
+from kronshield.application.custody_manifest import (
     CustodyManifest,
     ManifestArtifact,
     ManifestSigner,
     canonical_jcs,
     verify_manifest_bundle,
 )
-from cli.entrypoint import app as cli_app
-from infra.custody import GENESIS_HASH, _sanitize_metadata, compute_custody_hash, verify_custody_chain
+from kronshield.cli.entrypoint import app as cli_app
+from kronshield.infra.custody import GENESIS_HASH, _sanitize_metadata, compute_custody_hash, verify_custody_chain
 
 
 def test_custody_chain_verifies_multi_lineage_sequence_and_detects_tamper():

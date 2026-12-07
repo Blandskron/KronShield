@@ -9,10 +9,10 @@ from uuid import UUID, uuid4
 import pytest
 from pydantic import ValidationError
 
-from application import evidence
-from application.access import AccessError, authorize_project, Action
-from application.documents import DocumentCipher
-from domain.team_modes import TEAM_CATALOG, TeamId
+from kronshield.application import evidence
+from kronshield.application.access import AccessError, authorize_project, Action
+from kronshield.application.documents import DocumentCipher
+from kronshield.domain.team_modes import TEAM_CATALOG, TeamId
 
 
 @pytest.fixture

@@ -7,9 +7,9 @@ import dns.rdatatype
 import dns.rrset
 import pytest
 
-from adapters.dns import DnsResolver
-from application.resolve_target import ResolutionFailure
-from domain.budget import BudgetExceeded, BudgetLimits, BudgetReason, ExecutionBudget
+from kronshield.adapters.dns import DnsResolver
+from kronshield.application.resolve_target import ResolutionFailure
+from kronshield.domain.budget import BudgetExceeded, BudgetLimits, BudgetReason, ExecutionBudget
 
 
 HOST = "scope.example"

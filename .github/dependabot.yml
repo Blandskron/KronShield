@@ -4,6 +4,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 1
     groups:
       github-actions:
         patterns:
@@ -16,6 +17,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 1
+    groups:
+      python-dependencies:
+        patterns:
+          - "*"
     labels:
       - "security"
 
@@ -23,6 +29,11 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 1
+    groups:
+      frontend-dependencies:
+        patterns:
+          - "*"
     labels:
       - "security"
 
@@ -30,6 +41,11 @@ updates:
     directory: "/deploy"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 1
+    groups:
+      docker-images:
+        patterns:
+          - "*"
     labels:
       - "security"
       - "ci-cd"

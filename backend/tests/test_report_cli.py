@@ -6,7 +6,7 @@ import dotenv
 import pytest
 from typer.testing import CliRunner
 
-from gpt import client, summarize
+from kronshield.gpt import client, summarize
 
 
 @pytest.fixture

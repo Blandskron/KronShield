@@ -18,22 +18,22 @@ from alembic.config import Config
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.exc import DBAPIError
 
-from adapters.api.app import build_app
-from adapters.api.auth import LOGIN_COOKIE, SESSION_COOKIE, RequestAuth
-from adapters.api.contract import SCHEMA_REVISION
-from application.access import AccessError, Action
-from application.analysis_dispatch import StepOutput, dispatch_step
-from application.analysis_proposals import ModelVersion, ProposalDependencyMissing, ProviderReply, generate_proposal
-from application.analyses import AnalysisDraft, Usage
-from application.authentication import Authentication, Identity
-from application.documents import MAX_DOCUMENT_SIZE, DocumentCipher
-from application.evidence import PermissionSpec
-from domain.team_modes import TEAM_CATALOG, TeamId, ToolId
-from infra import analyses, evidence
-from infra.analysis_dispatch import PostgresDispatch
-from infra.evidence import analysis_context
-from infra.auth_store import PostgresAuthStore
-from infra.tenancy import tenant_transaction
+from kronshield.adapters.api.app import build_app
+from kronshield.adapters.api.auth import LOGIN_COOKIE, SESSION_COOKIE, RequestAuth
+from kronshield.adapters.api.contract import SCHEMA_REVISION
+from kronshield.application.access import AccessError, Action
+from kronshield.application.analysis_dispatch import StepOutput, dispatch_step
+from kronshield.application.analysis_proposals import ModelVersion, ProposalDependencyMissing, ProviderReply, generate_proposal
+from kronshield.application.analyses import AnalysisDraft, Usage
+from kronshield.application.authentication import Authentication, Identity
+from kronshield.application.documents import MAX_DOCUMENT_SIZE, DocumentCipher
+from kronshield.application.evidence import PermissionSpec
+from kronshield.domain.team_modes import TEAM_CATALOG, TeamId, ToolId
+from kronshield.infra import analyses, evidence
+from kronshield.infra.analysis_dispatch import PostgresDispatch
+from kronshield.infra.evidence import analysis_context
+from kronshield.infra.auth_store import PostgresAuthStore
+from kronshield.infra.tenancy import tenant_transaction
 
 
 TARGETS = text("SELECT slug FROM pentest_agent.target ORDER BY slug")

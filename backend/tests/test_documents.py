@@ -4,8 +4,8 @@ from uuid import uuid4
 
 import pytest
 
-from application.access import AccessError
-from application.documents import DocumentCipher
+from kronshield.application.access import AccessError
+from kronshield.application.documents import DocumentCipher
 
 
 def test_encrypted_document_is_bound_to_its_context():

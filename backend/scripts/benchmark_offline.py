@@ -18,15 +18,15 @@ from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from application.analyses import CoverageScenario
-from application.analysis_dispatch import (
+from kronshield.application.analyses import CoverageScenario
+from kronshield.application.analysis_dispatch import (
     OfflineInput,
     capture_review,
     code_review,
     coverage_review,
     event_review,
 )
-from reports.report_html import render_analysis_report
+from kronshield.reports.report_html import render_analysis_report
 
 
 SLO_P95_MS = 500.0

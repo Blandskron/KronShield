@@ -6,8 +6,8 @@ from uuid import uuid4
 from pydantic import ValidationError
 import pytest
 
-from application.sarif import SarifLocation, SarifProjection, SarifProvenance
-from application.team_capabilities import (
+from kronshield.application.sarif import SarifLocation, SarifProjection, SarifProvenance
+from kronshield.application.team_capabilities import (
     CapturePair,
     GoldRiskInput,
     LearningCaseInput,
@@ -127,7 +127,7 @@ def test_d09_green_team_compares_improved_persists_and_incomparable():
     improved = compare_green_remediation(RemediationPair(
         control_id="xss-output-encoding", owner="team-web",
         before_target_id=target_a, after_target_id=target_a,
-        before_analyzer="core.xss", after_analyzer="core.xss",
+        before_analyzer="kronshield.core.xss", after_analyzer="kronshield.core.xss",
         before_status="observed", after_status="missing",
         before_digest=DIGEST_A, after_digest=DIGEST_B, human_reviewed=False,
     ))
@@ -137,7 +137,7 @@ def test_d09_green_team_compares_improved_persists_and_incomparable():
     persists = compare_green_remediation(RemediationPair(
         control_id="xss-output-encoding", owner="team-web",
         before_target_id=target_a, after_target_id=target_a,
-        before_analyzer="core.xss", after_analyzer="core.xss",
+        before_analyzer="kronshield.core.xss", after_analyzer="kronshield.core.xss",
         before_status="observed", after_status="observed",
         before_digest=DIGEST_A, after_digest=DIGEST_B, human_reviewed=True,
     ))
@@ -147,7 +147,7 @@ def test_d09_green_team_compares_improved_persists_and_incomparable():
     incomparable = compare_green_remediation(RemediationPair(
         control_id="xss-output-encoding", owner="team-web",
         before_target_id=target_a, after_target_id=target_b,
-        before_analyzer="core.xss", after_analyzer="core.xss",
+        before_analyzer="kronshield.core.xss", after_analyzer="kronshield.core.xss",
         before_status="observed", after_status="missing",
         before_digest=DIGEST_A, after_digest=DIGEST_B,
     ))

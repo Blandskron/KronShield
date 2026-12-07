@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ArrowDownToLine, ArrowRight, Box, Brain, ChevronDown, ClipboardList, FileClock, FolderKanban, LayoutDashboard, LogOut, Radio, Settings2, ShieldCheck, ShieldPlus } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { api, ApiError, listOptions, type Models, usePages } from "./api";
+import { api, listOptions, type Models, usePages } from "./api";
 import { Button, Card } from "./ui";
 import { Brand, ThemeControl } from "./brand";
 import { Empty, Records, Status, statusLabel } from "./records";

@@ -1,5 +1,7 @@
 # KronShield — Intelligent Cybersecurity
 
+[Español](README.md) · [English](README.en.md)
+
 ![KronShield](frontend/src/assets/kronshield-lockup.svg)
 
 **Intelligent Security. Responsible by Design.**
@@ -7,6 +9,26 @@
 Open Source · By BLANDSKRON
 
 Plataforma open source offline para gestionar autorizaciones, revisar alcance y analizar evidencias en 9 especialidades defensivas (White, Red, Blue, Purple, Yellow, Orange, Green, Black y Gold) con aislamiento multi-tenant PostgreSQL 17 (100% RLS), cumplimiento de privacidad (ISO 29184 / TS 27560 / DSAR / DLP) e inferencia local optativa (`llama.cpp`). **La ejecución activa contra objetivos remotos está deshabilitada por diseño (`execution: disabled`).**
+
+## Quickstart (3 comandos)
+
+```bash
+git clone https://github.com/Blandskron/KronShield.git && cd KronShield
+uv sync --locked --no-editable --no-dev
+uv run --no-sync kronshield audit plan --url https://scope.example/api/ --environment lab
+```
+
+## Arquitectura de alto nivel
+
+```mermaid
+flowchart LR
+  UI["React 19 + TS Web UI"] --> GW["Nginx Unprivileged Gateway"]
+  CLI["CLI (kronshield / pentest-agent)"] --> API["FastAPI API (kronshield.adapters.api)"]
+  GW --> API
+  API --> APP["Application & Domain (Zero-PII, DLP, Scope, Chain of Custody)"]
+  APP --> PG["PostgreSQL 17 (100% FORCE RLS)"]
+  APP -. "opt-in local" .-> LLAMA["llama.cpp (red internal: true)"]
+```
 
 - [Landing page (GitHub Pages)](https://blandskron.github.io/KronShield/)
 - [Desarrollo y pruebas](docs/DEVELOPMENT.md)
@@ -59,7 +81,7 @@ La CLI del piloto guarda una credencial revocable de una hora en un volumen dedi
 
 ## Instalación
 
-Se requiere Python 3.10 o posterior y [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Se requiere Python 3.12 o posterior y [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
 git clone https://github.com/Blandskron/KronShield.git

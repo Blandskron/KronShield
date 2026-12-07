@@ -3,7 +3,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from domain.budget import BudgetExceeded, BudgetLimits, BudgetReason, BudgetUsage, ExecutionBudget
+from kronshield.domain.budget import BudgetExceeded, BudgetLimits, BudgetReason, BudgetUsage, ExecutionBudget
 
 
 def test_rate_refills_at_the_boundary_up_to_burst_limit():

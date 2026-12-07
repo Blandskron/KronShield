@@ -1,0 +1,94 @@
+name: Release (Signed GHCR + SLSA)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "SemVer tag to publish (e.g. v0.3.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build, Sign (Cosign), and Attest (SLSA)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      REGISTRY: ghcr.io
+      IMAGE_BASE: ghcr.io/${{ github.repository_owner }}/kronshield
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Determine release version
+        id: version
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push API image
+        id: build-api
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          target: python
+          push: true
+          tags: |
+            ${{ env.IMAGE_BASE }}-api:${{ steps.version.outputs.tag }}
+            ${{ env.IMAGE_BASE }}-api:latest
+
+      - name: Build and push Gateway image
+        id: build-gateway
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          target: gateway
+          push: true
+          tags: |
+            ${{ env.IMAGE_BASE }}-gateway:${{ steps.version.outputs.tag }}
+            ${{ env.IMAGE_BASE }}-gateway:latest
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@d7d6bc7722e3daa8354c50bcb52f4837da5e9b6a # v3.8.1
+
+      - name: Sign images keyless with Cosign
+        shell: bash
+        run: |
+          cosign sign --yes "${{ env.IMAGE_BASE }}-api@${{ steps.build-api.outputs.digest }}"
+          cosign sign --yes "${{ env.IMAGE_BASE }}-gateway@${{ steps.build-gateway.outputs.digest }}"
+
+      - name: Attest SLSA build provenance (API)
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-name: ${{ env.IMAGE_BASE }}-api
+          subject-digest: ${{ steps.build-api.outputs.digest }}
+          push-to-registry: true
+
+      - name: Attest SLSA build provenance (Gateway)
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-name: ${{ env.IMAGE_BASE }}-gateway
+          subject-digest: ${{ steps.build-gateway.outputs.digest }}
+          push-to-registry: true

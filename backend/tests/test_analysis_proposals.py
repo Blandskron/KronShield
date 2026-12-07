@@ -4,13 +4,13 @@ from unittest.mock import Mock
 
 import pytest
 
-from application.access import AccessError
-from application.analyses import Usage, pilot_budget
-from application.analysis_proposals import (
+from kronshield.application.access import AccessError
+from kronshield.application.analyses import Usage, pilot_budget
+from kronshield.application.analysis_proposals import (
     INSTRUCTIONS, MAX_RESPONSE_BYTES, ModelVersion, ProviderReply, generate_proposal, prepare_proposal,
 )
-from application.scope_review import fingerprint
-from domain.team_modes import TEAM_CATALOG, TeamId
+from kronshield.application.scope_review import fingerprint
+from kronshield.domain.team_modes import TEAM_CATALOG, TeamId
 
 
 SOURCE = "a" * 64
