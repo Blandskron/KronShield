@@ -75,11 +75,11 @@ Para elegir un archivo de configuración desde cualquier carpeta, define `PENTES
 ## Planificación y análisis local
 
 ```bash
-python main.py audit plan --url https://scope.example/api/ --environment lab
-python main.py audit plan --url https://scope.example:8443 --profile tcp-baseline
-python main.py audit analyze --input respuesta.txt --baseline base.txt --check xss --marker test-marker --content-type text/html
-python main.py audit analyze --input respuesta.txt --baseline base.txt --check sqli
-python main.py audit analyze --response-missing --check sqli
+pentest-agent audit plan --url https://scope.example/api/ --environment lab
+pentest-agent audit plan --url https://scope.example:8443 --profile tcp-baseline
+pentest-agent audit analyze --input respuesta.txt --baseline base.txt --check xss --marker test-marker --content-type text/html
+pentest-agent audit analyze --input respuesta.txt --baseline base.txt --check sqli
+pentest-agent audit analyze --response-missing --check sqli
 ```
 
 `audit plan` valida la estructura del destino y muestra el perfil, el presupuesto configurado y el estado de ejecución. El plan local indica `missing_authorization` y `disabled`. La vista previa funciona sin consultar DNS ni servicios. Para una revisión persistida con una autorización de proyecto, usa el planificador web o `plan create`.
@@ -90,7 +90,7 @@ Si conservas un `config/config.yaml` anterior, elimina `xss_payloads` y `sqli_pa
 
 ## Resultados guardados
 
-`python main.py audit save --input captura.json` valida un JSON de auditoría, publica una copia con un ID propio en `results` y confirma sus hallazgos en SQLite. `--database ruta/base.db` selecciona la base local. La URL del objetivo y la URL observada de cada hallazgo se guardan por separado.
+`pentest-agent audit save --input captura.json` valida un JSON de auditoría, publica una copia con un ID propio en `results` y confirma sus hallazgos en SQLite. `--database ruta/base.db` selecciona la base local. La URL del objetivo y la URL observada de cada hallazgo se guardan por separado.
 
 Si SQLite falla, el comando devuelve código 5 e indica la copia JSON conservada con estado `json_only`. Reintenta usando ese archivo como entrada para conservar el ID y evitar duplicados en la base. Una nueva entrada sin ID genera un resultado independiente. El comando admite bases heredadas mediante tablas adicionales.
 
@@ -99,14 +99,14 @@ Si SQLite falla, el comando devuelve código 5 e indica la copia JSON conservada
 `report generate` procesa el JSON de auditorías anteriores y crea un HTML local sin credenciales. Admite hasta 1 MiB de entrada y 1.000 hallazgos. Cada ejecución publica un archivo `results/report-<id>.html` con nombre propio. El directorio `results` debe ser local al directorio de trabajo y estar en un sistema de archivos que admita enlaces duros.
 
 ```bash
-python main.py report generate --input ruta/al/resultado.json
+pentest-agent report generate --input ruta/al/resultado.json
 ```
 
 Con `--with-ai --confirm-external-ai` (o `PENTEST_AGENT_ALLOW_EXTERNAL_AI=1`), la CLI redacta automáticamente PII y secretos detectables en el tipo y detalle de los hallazgos (excluyendo `payload`) y los envía a Groq (EE. UU.) para añadir un resumen marcado conforme al EU AI Act Art. 50. Configura `GROQ_API_KEY` en el entorno o en el archivo `.env` del directorio de configuración. El modelo se configura en la sección `llm` o mediante `GROQ_MODEL`.
 
 ## Esquema PostgreSQL y API
 
-El backend utiliza migraciones Alembic (`0001`–`0023`) con `ENABLE` y `FORCE ROW LEVEL SECURITY` en el esquema `pentest_agent` (catalogado en [docs/compliance/schema-pii-catalog.yaml](docs/compliance/schema-pii-catalog.yaml)). `audit save` utiliza SQLite local.
+El backend utiliza migraciones Alembic (`0001`–`0030`) con `ENABLE` y `FORCE ROW LEVEL SECURITY` en el esquema `pentest_agent` (catalogado en [docs/compliance/schema-pii-catalog.yaml](docs/compliance/schema-pii-catalog.yaml)). `audit save` utiliza SQLite local.
 
 La API ofrece inicio de sesión web OIDC y piloto local, control de acceso RBAC por organización y proyecto, gestión de inventario, mandatos PDF cifrados con AES-256-GCM, análisis offline y portales de privacidad/DSAR. Consulta [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) y [docs/OPERATIONS.md](docs/OPERATIONS.md) para despliegue y variables de entorno.
 

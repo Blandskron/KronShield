@@ -33,6 +33,7 @@ _FORBIDDEN_ATTR_KEYS = frozenset({
 _RESIDUAL_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _RESIDUAL_IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 _RESIDUAL_PEM_RE = re.compile(r"-----BEGIN [A-Z0-9 ]*KEY-----")
+_LOCAL_PATH_RE = re.compile(r"(?i)(?:(?<![A-Za-z0-9])/(?:home|Users)/[^\s]+|[A-Za-z]:\\(?:home|Users)\\[^\s]+)")
 _HIGH_ENTROPY_TOKEN_RE = re.compile(r"\b[A-Za-z0-9_/+=-]{24,}\b")
 
 _EVASION_RE = re.compile(
@@ -119,7 +120,12 @@ def _verify_zero_pii_and_safe(text: str) -> None:
         raise TacticalMemoryRejected("prompt_injection_detected")
     if _EVASION_RE.search(text):
         raise TacticalMemoryRejected("evasion_guidance_prohibited")
-    if _RESIDUAL_EMAIL_RE.search(text) or _RESIDUAL_IPV4_RE.search(text) or _RESIDUAL_PEM_RE.search(text):
+    if (
+        _RESIDUAL_EMAIL_RE.search(text)
+        or _RESIDUAL_IPV4_RE.search(text)
+        or _RESIDUAL_PEM_RE.search(text)
+        or _LOCAL_PATH_RE.search(text)
+    ):
         raise TacticalMemoryRejected("residual_pii_or_secret")
     if _has_high_entropy_secret(text):
         raise TacticalMemoryRejected("residual_high_entropy_token")

@@ -1,0 +1,5 @@
+# Mark generated contracts and lockfiles so GitHub collapses diffs and excludes them from language stats
+contracts/openapi-v1.json linguist-generated=true
+frontend/src/api.generated.ts linguist-generated=true
+uv.lock linguist-generated=true
+frontend/package-lock.json linguist-generated=true

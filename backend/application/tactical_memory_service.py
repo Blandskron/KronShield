@@ -7,7 +7,13 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from ipaddress import IPv4Address, ip_address
 
-from application.redaction import redact_text
+from application.redaction import _IPV6_RE, redact_text
+from application.tactical_memory import (
+    _EVASION_RE,
+    _LOCAL_PATH_RE,
+    _PROMPT_INJECTION_RE,
+    _has_high_entropy_secret,
+)
 from domain.tactical_memory import (
     EXECUTION_DISABLED,
     AuditEvent,
@@ -32,12 +38,7 @@ CREDENTIAL_ASSIGNMENT_RE = re.compile(
     r"(?i)\b(?:authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|id[_-]?token|token|password|passwd|pwd|"
     r"secret|client[_-]?secret|session[_-]?id|session|cookie|set-cookie)\s*[:=]\s*\S+"
 )
-COOKIE_RE = re.compile(r"(?im)^\s*(?:cookie|set-cookie)\s*:\s*\S+")
-COOKIE_PREFIX_RE = re.compile(r"(?i)\b(?:cookie|set-cookie)\s*:\s*\S+")
-LOCAL_PATH_RE = re.compile(
-    r"(?i)(?:(?<![A-Za-z0-9])/(?:home|Users)/[^\s]+|(?:[A-Za-z]:\\(?:home|Users)\\[^\s]+|[A-Za-z]:\\Users\\[^\s]+)|"
-    r"(?:[A-Za-z]:\\(?:home|Users)\\[^\s]+))"
-)
+LOCAL_PATH_RE = _LOCAL_PATH_RE
 ALLOWED_SYNTHETIC_IPV4 = {IPv4Address("198.51.100.10")}
 SENSITIVE_TAGS = {
     "authorization",
@@ -85,25 +86,27 @@ def _contains_pii_or_secret(value: str) -> bool:
         return True
     if EMAIL_RE.search(value) or BEARER_RE.search(value) or JWT_RE.search(value) or API_KEY_RE.search(value):
         return True
-    if CREDENTIAL_ASSIGNMENT_RE.search(value) or COOKIE_RE.search(value) or COOKIE_PREFIX_RE.search(value):
+    if CREDENTIAL_ASSIGNMENT_RE.search(value) or LOCAL_PATH_RE.search(value):
         return True
-    if LOCAL_PATH_RE.search(value):
+    if _EVASION_RE.search(value) or _PROMPT_INJECTION_RE.search(value) or _has_high_entropy_secret(value):
         return True
-    scrubbed = redact_text(value)
-    if scrubbed.text != value or scrubbed.counts:
-        if scrubbed.counts.keys() - {"PRIVATE_IP"}:
-            return True
-        if not scrubbed.counts:
-            return True
+    candidate = value
     for match in IPV4_RE.finditer(value):
+        raw_ip = match.group(0)
         try:
-            address = ip_address(match.group(0))
+            address = ip_address(raw_ip)
         except ValueError:
             continue
         if not isinstance(address, IPv4Address):
             continue
         if address in ALLOWED_SYNTHETIC_IPV4:
+            candidate = candidate.replace(raw_ip, "SYNTHETIC_TEST_IP")
             continue
+        return True
+    if _IPV6_RE.search(candidate):
+        return True
+    scrubbed = redact_text(candidate)
+    if scrubbed.text != candidate or scrubbed.counts:
         return True
     return False
 
