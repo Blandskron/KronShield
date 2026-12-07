@@ -5,14 +5,17 @@ Uses the Groq Chat Completions API (OpenAI-compatible) with the
 `openai/gpt-oss-120b` model by default. Configuration comes from
 `core.settings` (config/config.yaml + environment).
 """
+from typing import Any
+
 try:
-    from groq import Groq
+    from groq import Groq as _Groq
+    Groq: Any = _Groq
 except ImportError:  # pragma: no cover - optional [ai-external] extra
     Groq = None
 
 from kronshield.core import settings
 
-_client = None
+_client: Any = None
 
 
 def init(token: str | None = None):
@@ -43,7 +46,7 @@ def init(token: str | None = None):
     return _client
 
 
-def get_client() -> Groq:
+def get_client() -> Any:
     """Return the initialized client, initializing lazily from the env if needed."""
     if _client is None:
         init()
