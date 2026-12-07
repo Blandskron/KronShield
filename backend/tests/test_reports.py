@@ -10,7 +10,6 @@ from uuid import UUID
 
 import httpx
 import pytest
-from groq import Groq
 
 from kronshield.application.report_input import SavedAudit
 from kronshield.core import report
@@ -20,6 +19,7 @@ from kronshield.reports.report_html import generate_audit_html_report, generate_
 
 
 def test_groq_summary_client_uses_mock_transport(monkeypatch):
+    groq_cls = pytest.importorskip("groq").Groq
     response = httpx.Response(200, json={
         "choices": [{"message": {"role": "assistant", "content": "  Resumen simulado  "}}],
     })
@@ -27,7 +27,7 @@ def test_groq_summary_client_uses_mock_transport(monkeypatch):
     messages = [{"role": "user", "content": "fixture prompt"}]
 
     with httpx.Client(transport=httpx.MockTransport(reply)) as transport:
-        monkeypatch.setattr(client, "_client", Groq(
+        monkeypatch.setattr(client, "_client", groq_cls(
             api_key="fixture-key",
             base_url="https://fixture.invalid",
             http_client=transport,

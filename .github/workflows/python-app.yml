@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: test -z "$(git ls-files -ci --exclude-standard)"
       - name: Install locked dependencies and CLI
-        run: uv sync --locked --no-editable --extra api
+        run: uv sync --locked --no-editable --extra api --extra ai-external
       - name: Lint (flake8 + ruff)
         run: |
           uv run --no-sync flake8 backend contracts deploy --select=E9,F63,F7,F82,F401,F841,E711,E712,E722
