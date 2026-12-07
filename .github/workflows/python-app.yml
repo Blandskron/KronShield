@@ -194,13 +194,18 @@ jobs:
       - name: Frontend dependency audit (npm audit)
         working-directory: frontend
         run: npm audit --audit-level=high
+      - name: Generate Frontend SBOM (CycloneDX)
+        working-directory: frontend
+        run: npm sbom --sbom-format cyclonedx --package-lock-only > ../sbom-frontend.json
       - name: Secret scanning (gitleaks)
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Upload SBOM artifact
+      - name: Upload SBOM artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: sbom-python
-          path: sbom-python.json
+          name: sbom-cyclonedx
+          path: |
+            sbom-python.json
+            sbom-frontend.json
           retention-days: 30
