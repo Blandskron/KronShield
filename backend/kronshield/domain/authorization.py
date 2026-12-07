@@ -204,7 +204,7 @@ class ScopeRule:
             if not isinstance(host, (IPv4Address, IPv6Address)) or host not in self.destination:
                 return False
         elif self.subdomains:
-            if not isinstance(host, str) or not host.endswith("." + self.destination):
+            if not isinstance(host, str) or not isinstance(self.destination, str) or not host.endswith("." + self.destination):
                 return False
         elif host != self.destination:
             return False

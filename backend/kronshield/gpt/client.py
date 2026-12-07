@@ -8,7 +8,7 @@ Uses the Groq Chat Completions API (OpenAI-compatible) with the
 try:
     from groq import Groq
 except ImportError:  # pragma: no cover - optional [ai-external] extra
-    Groq = None  # type: ignore[assignment]
+    Groq = None
 
 from kronshield.core import settings
 

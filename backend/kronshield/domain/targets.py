@@ -75,6 +75,7 @@ def canonical_http_target(
     if parts.scheme not in {"http", "https"} or authority is None:
         raise ValueError("Expected an absolute HTTP(S) URL")
     hostname, port_text = authority.groups()
+    host: Host
     if hostname.startswith("["):
         try:
             host = canonical_address(IPv6Address(hostname[1:-1]))
@@ -118,7 +119,9 @@ class AddressPolicy:
         private_networks = tuple(canonical_network(network) for network in private_networks)
         blocked_networks = tuple(canonical_network(network) for network in blocked_networks)
         if any(not any(
-            network.version == private.version and network.subnet_of(private) for private in _PRIVATE
+            (isinstance(network, IPv4Network) and isinstance(private, IPv4Network) and network.subnet_of(private))
+            or (isinstance(network, IPv6Network) and isinstance(private, IPv6Network) and network.subnet_of(private))
+            for private in _PRIVATE
         ) for network in private_networks):
             raise ValueError("Private allowlist requires RFC 1918 or IPv6 ULA subnets")
         object.__setattr__(self, "private_networks", private_networks)
