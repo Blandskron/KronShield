@@ -59,6 +59,8 @@ def test_four_gate_pipeline_redacts_and_quarantines_valid_defensive_pattern():
             "Token residual no clasificado: " + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6",
             "residual_high_entropy_token",
         ),
+        ("summary", "Ruta local expuesta en /home/" + "synthetic-user/project", "residual_pii_or_secret"),
+        ("summary", "Ruta Windows expuesta en C:\\Users\\" + "synthetic-user\\notes.txt", "residual_pii_or_secret"),
         ("observed_attributes", {"raw_body": "forbidden"}, "forbidden_attribute_key"),
     ],
 )
