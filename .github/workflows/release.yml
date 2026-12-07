@@ -27,7 +27,7 @@ jobs:
       REGISTRY: ghcr.io
       IMAGE_BASE: ghcr.io/${{ github.repository_owner }}/kronshield
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Determine release version
         id: version
@@ -40,7 +40,7 @@ jobs:
           fi
 
       - name: Log in to GHCR
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -48,7 +48,7 @@ jobs:
 
       - name: Build and push API image
         id: build-api
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/Dockerfile
@@ -60,7 +60,7 @@ jobs:
 
       - name: Build and push Gateway image
         id: build-gateway
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/Dockerfile
@@ -71,7 +71,7 @@ jobs:
             ${{ env.IMAGE_BASE }}-gateway:latest
 
       - name: Install Cosign
-        uses: sigstore/cosign-installer@d7d6bc7722e3daa8354c50bcb52f4837da5e9b6a # v3.8.1
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Sign images keyless with Cosign
         shell: bash
@@ -80,14 +80,14 @@ jobs:
           cosign sign --yes "${{ env.IMAGE_BASE }}-gateway@${{ steps.build-gateway.outputs.digest }}"
 
       - name: Attest SLSA build provenance (API)
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE_BASE }}-api
           subject-digest: ${{ steps.build-api.outputs.digest }}
           push-to-registry: true
 
       - name: Attest SLSA build provenance (Gateway)
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE_BASE }}-gateway
           subject-digest: ${{ steps.build-gateway.outputs.digest }}
